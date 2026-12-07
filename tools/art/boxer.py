@@ -170,15 +170,16 @@ def frames(look):
     return F
 
 
-def portrait(look, bg, stripe, S=1.35):
-    """48x48 bust from the same head() the sprite uses, drawn at a larger geometry scale."""
+def portrait(look, bg, stripe, S=1.35, dy=0):
+    """48x48 bust from the same head() the sprite uses, drawn at a larger geometry scale.
+    dy shifts the bust down (for tall headwear)."""
     n = 48
     l = Layer(n, n, 24, 22, S=S)
     l._rect(-24, -22, 23, 25, bg)
     for y in range(-22, 26, 6):
         l._rect(-24, y, 23, y, stripe)
-    hc = (0, 0)
-    T0 = 46
+    hc = (0, dy)
+    T0 = 46 + dy
     body = Layer.like(l)
     look.torso(body, look, 0, 0, T0, 0)
     if look.chest:
