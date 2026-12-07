@@ -283,8 +283,7 @@ def title():
                 sky.rect(wx, 214 - h + 5, wx + 1, 214 - h + 6, 'Y')
         x += w + 1
     # church tower
-    sky.rect(186, 172, 196, 239, 'n'); sky.poly([(184, 172), (198, 172), (191, 156)], 'n')
-    sky.ell(191, 155, 2, 2, 'n'); sky.rect(190, 178, 192, 181, 'Y')
+    # (church tower removed: its spire collided with the game's menu text line at y~170-182)
     sky.outline('K')
     l.paste(sky)
     # snowy rooftops + ground
