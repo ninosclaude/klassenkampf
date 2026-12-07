@@ -13,7 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image  # noqa: E402
-import marx, miethai, scene, opponents, boxer, logo  # noqa: E402
+import marx, miethai, scene, opponents, boxer, logo, leberkaes  # noqa: E402
 from px import anchored_frame, reanchor_floor, pack, FONT, FONT_CHARS, Layer  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'web', 'assets'))
@@ -51,6 +51,10 @@ def main():
     for key, (look, pkey, _) in opponents.ALL.items():
         F = opponents.frames(key); reanchor_floor(F['kd_down'])
         print(key, write_sheet(key, F, 'Anchor (128,200). Same frame IDs and tell rules as miet-hai.'))
+    F = leberkaes.frames(); reanchor_floor(F['kd_down'])
+    print(leberkaes.KEY, write_sheet(leberkaes.KEY, F,
+          'Anchor (128,200). Tells: jab=crown flashes gold; hook=moustache flicks up, alternate '
+          'hook_telegraph_1/2; uppercut=body chalk-white, alternate uppercut_telegraph_1/2.'))
 
     scene.ring().to_image().save(os.path.join(OUT, 'ring.png'))
     scene.title().to_image().save(os.path.join(OUT, 'title.png'))
@@ -60,6 +64,7 @@ def main():
              'trainer': scene.portrait_trainer()}
     for key, (look, pkey, (bg, stripe)) in opponents.ALL.items():
         ports[pkey] = boxer.portrait(look, bg, stripe)
+    ports[leberkaes.PKEY] = boxer.portrait(leberkaes.LOOK, *leberkaes.PBG, S=1.0, dy=5)
     sheet = Image.new('RGBA', (48 * len(ports), 48), (0, 0, 0, 0))
     pj = {'image': 'portraits.png', 'frames': {}}
     for i, (k, p) in enumerate(ports.items()):
