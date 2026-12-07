@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Klassenkampf" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b1024" />
+  <title>Klassenkampf — Weihnachtsedition | Die Linke BO Unterschleißheim</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Linkes Touch-Bedienfeld im Letterbox-Bereich (Ausweichen, Ducken, Deckung) -->
+    <aside class="dock dock-left" aria-label="Bewegung und Verteidigung">
+      <div class="dock-top-bar">
+        <button id="btn-audio" class="mini-btn" type="button" aria-label="Ton umschalten">TON</button>
+        <span id="gamepad-badge" class="gp-badge" title="Bluetooth-Gamepad Status">PAD</span>
+      </div>
+
+      <div class="pad-group pad-defense">
+        <button class="arcade-btn btn-guard" type="button" data-action="guard">
+          <span class="btn-icon">◆</span>
+          <span class="btn-label">DECKUNG</span>
+        </button>
+
+        <div class="dodge-row">
+          <button class="arcade-btn btn-dodge" type="button" data-action="dodgeLeft">
+            <span class="btn-icon">◄</span>
+            <span class="btn-label">LINKS</span>
+          </button>
+          <button class="arcade-btn btn-dodge" type="button" data-action="dodgeRight">
+            <span class="btn-icon">►</span>
+            <span class="btn-label">RECHTS</span>
+          </button>
+        </div>
+
+        <button class="arcade-btn btn-duck" type="button" data-action="duck">
+          <span class="btn-icon">▼</span>
+          <span class="btn-label">DUCKEN</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mittlere Spielfläche: Gestochen scharfes 256x240 Pixel-Canvas -->
+    <main id="stage-wrap" class="stage-wrap">
+      <canvas id="game-canvas" width="256" height="240" aria-label="Klassenkampf Boxring"></canvas>
+
+      <!-- Ergebnis-Schnellbuttons am unteren Rand des Result-Screens -->
+      <div id="result-actions" class="result-actions">
+        <button id="btn-rematch" class="overlay-btn primary" type="button">NOCHMAL BOXEN</button>
+        <button id="btn-result-title" class="overlay-btn" type="button">ZUM TITEL</button>
+      </div>
+    </main>
+
+    <!-- Rechtes Touch-Bedienfeld im Letterbox-Bereich (Schläge & Super-Schlag) -->
+    <aside class="dock dock-right" aria-label="Schläge und Super-Schlag">
+      <div class="dock-top-bar dock-top-right">
+        <button id="btn-pause" class="mini-btn" type="button" aria-label="Pause und Steuerung">❚❚</button>
+      </div>
+
+      <div class="pad-group pad-offense">
+        <div class="punch-row">
+          <button class="arcade-btn btn-punch btn-head" type="button" data-action="headLeft">
+            <span class="btn-sub">L</span>
+            <span class="btn-label">KOPF</span>
+          </button>
+          <button class="arcade-btn btn-punch btn-head" type="button" data-action="headRight">
+            <span class="btn-sub">R</span>
+            <span class="btn-label">KOPF</span>
+          </button>
+        </div>
+
+        <div class="punch-row">
+          <button class="arcade-btn btn-punch btn-body" type="button" data-action="bodyLeft">
+            <span class="btn-sub">L</span>
+            <span class="btn-label">KÖRPER</span>
+          </button>
+          <button class="arcade-btn btn-punch btn-body" type="button" data-action="bodyRight">
+            <span class="btn-sub">R</span>
+            <span class="btn-label">KÖRPER</span>
+          </button>
+        </div>
+
+        <button id="btn-super" class="arcade-btn btn-super" type="button" data-action="superPunch" data-stars="0">
+          <span class="btn-icon">★</span>
+          <span class="btn-label">SUPER-SCHLAG</span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Pause & Steuerungs-Overlay -->
+  <div id="pause-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="modal-card">
+      <h2 id="pause-title">PAUSE &amp; STEUERUNG</h2>
+
+      <div class="controls-help">
+        <div class="help-block">
+          <h3>IPAD / TOUCH</h3>
+          <p><strong>Links:</strong> Ausweichen ◄/►, Ducken ▼, Deckung halten.<br />
+             <strong>Rechts:</strong> Kopf L/R, Körper L/R, ★ Super-Schlag (bei Stern).</p>
+        </div>
+        <div class="help-block">
+          <h3>BLUETOOTH-GAMEPAD</h3>
+          <p><strong>Steuerkreuz:</strong> ◄/► Ausweichen • ▼ Ducken / Deckung • ▲+Schlag = Kopf.<br />
+             <strong>Tasten:</strong> A/X = Links • B = Rechts • Y/Select = ★ Super • L1/R1 = Deckung • Start = Pause.</p>
+        </div>
+        <div class="help-block">
+          <h3>TASTATUR (DESKTOP)</h3>
+          <p><strong>A/D</strong> oder <strong>◄/►</strong> Ausweichen • <strong>S/▼</strong> Ducken • <strong>Leertaste</strong> Deckung • <strong>J/K</strong> Körper L/R • <strong>U/I</strong> (oder ▲+J/K) Kopf L/R • <strong>Enter</strong> ★ Super • <strong>M</strong> Ton.</p>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-resume" class="overlay-btn primary" type="button">WEITERBOXEN</button>
+        <button id="btn-restart" class="overlay-btn" type="button">NEU STARTEN</button>
+        <button id="btn-title" class="overlay-btn" type="button">ZUM TITEL</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

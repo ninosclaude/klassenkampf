@@ -1,0 +1,386 @@
+/* Klassenkampf — Weihnachtsedition: iPad-First Fullscreen PWA Stylesheet
+   Kein Scrollen, kein Zoomen, keine Textauswahl, keine Finger-Verdeckung des Spielgeschehens. */
+
+:root {
+  --bg: #070b18;
+  --panel: #10172c;
+  --panel-border: #2a3960;
+  --red: #d81e28;
+  --red-dark: #8e1018;
+  --gold: #f8d030;
+  --gold-dark: #9c7408;
+  --blue: #2068c8;
+  --blue-dark: #143f80;
+  --green: #1e964a;
+  --green-dark: #105c2c;
+  --text: #f0f4ff;
+  --muted: #90a4c8;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+/* Haupt-Layout: Querformat (iPad Standard) -> Links-Dock | Canvas | Rechts-Dock */
+.app-shell {
+  display: grid;
+  grid-template-columns: clamp(152px, 16vw, 192px) 1fr clamp(152px, 16vw, 192px);
+  grid-template-rows: 1fr;
+  width: 100vw;
+  height: 100dvh;
+  padding:
+    max(6px, env(safe-area-inset-top))
+    max(8px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  gap: 8px;
+  align-items: stretch;
+  justify-items: stretch;
+  background: radial-gradient(circle at 50% 35%, #121c38 0%, #070b18 75%);
+}
+
+/* Zentrale Spielfläche */
+.stage-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border: 3px solid #26345a;
+  box-shadow: 0 0 0 2px #000000, 0 10px 30px rgba(0, 0, 0, 0.75);
+  background: #0b1024;
+  touch-action: none;
+}
+
+/* Linkes & Rechtes Touch-Dock im Letterbox-Bereich */
+.dock {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px;
+  background: rgba(16, 23, 44, 0.72);
+  border: 2px solid var(--panel-border);
+  border-radius: 14px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dock-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dock-top-right {
+  justify-content: flex-end;
+}
+
+.mini-btn {
+  appearance: none;
+  border: 2px solid #3c5080;
+  background: #172242;
+  color: var(--text);
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.mini-btn:active {
+  transform: scale(0.94);
+  background: #283a6c;
+}
+
+.gp-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #141c34;
+  border: 1px solid #2a3860;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gp-badge.is-connected {
+  color: #70ff98;
+  border-color: #36b864;
+  background: #103220;
+}
+
+.pad-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.dodge-row,
+.punch-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Arcade-Touch-Buttons */
+.arcade-btn {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 68px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+  transition: transform 0.04s linear, filter 0.05s linear;
+}
+
+.arcade-btn.is-pressed,
+.arcade-btn:active {
+  transform: translateY(3px) scale(0.97);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  filter: brightness(1.22);
+}
+
+.btn-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.btn-sub {
+  font-size: 17px;
+  line-height: 1;
+  color: #ffe890;
+}
+
+.btn-label {
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* Farb-Kodierung für sofortige Lesbarkeit */
+.btn-guard {
+  background: linear-gradient(180deg, #2b5cb8 0%, #1a3b7a 100%);
+  min-height: 58px;
+}
+
+.btn-dodge {
+  background: linear-gradient(180deg, #27488a 0%, #192f5e 100%);
+  min-height: 86px;
+}
+
+.btn-duck {
+  background: linear-gradient(180deg, #233c70 0%, #16274b 100%);
+  min-height: 58px;
+}
+
+.btn-head {
+  background: linear-gradient(180deg, #e02832 0%, #9c141c 100%);
+  min-height: 78px;
+}
+
+.btn-body {
+  background: linear-gradient(180deg, #b82038 0%, #781224 100%);
+  min-height: 78px;
+}
+
+.btn-super {
+  background: linear-gradient(180deg, #3c3824 0%, #242014 100%);
+  border-color: #665828;
+  color: #b8a878;
+  min-height: 62px;
+}
+
+.btn-super.has-star {
+  background: linear-gradient(180deg, #ffd838 0%, #d49010 100%);
+  border-color: #fff6b0;
+  color: #3a1400;
+  box-shadow: 0 0 18px rgba(255, 216, 56, 0.65), 0 4px 0 #704800;
+  animation: pulse-star 0.7s infinite alternate;
+}
+
+@keyframes pulse-star {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.18); }
+}
+
+/* Ergebnis-Buttons über dem unteren Rand */
+.result-actions {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  gap: 10px;
+  z-index: 10;
+}
+
+.result-actions.is-visible {
+  display: flex;
+}
+
+/* Pause- & Steuerungs-Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 8, 18, 0.84);
+  z-index: 30;
+}
+
+.modal-backdrop.is-open {
+  display: flex;
+}
+
+.modal-card {
+  width: min(560px, 94vw);
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: #101830;
+  border: 3px solid var(--gold);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8);
+}
+
+.modal-card h2 {
+  margin: 0 0 12px;
+  text-align: center;
+  color: var(--gold);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
+
+.controls-help {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.help-block {
+  background: #0a1022;
+  border: 1px solid #2b3c66;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.help-block h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #80d4ff;
+  letter-spacing: 0.06em;
+}
+
+.help-block p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #dce6f8;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.overlay-btn {
+  appearance: none;
+  border: 2px solid #486098;
+  background: #1a284e;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 10px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.overlay-btn.primary {
+  background: linear-gradient(180deg, #e02832 0%, #9c141c 100%);
+  border-color: var(--gold);
+}
+
+.overlay-btn:active {
+  transform: scale(0.96);
+}
+
+/* Hochformat-Fallback (falls jemand das iPad vertikal hält) */
+@media (orientation: portrait) {
+  .app-shell {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr auto;
+  }
+  .stage-wrap {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .dock-left {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .dock-right {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .arcade-btn {
+    min-height: 54px;
+  }
+  .btn-dodge,
+  .btn-head,
+  .btn-body {
+    min-height: 60px;
+  }
+}
