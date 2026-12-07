@@ -2,7 +2,7 @@
 from px import Layer, part, whiten
 
 CW, CH, AX, AY = 170, 170, 85, 160
-MS = 1.0  # geometry scale (proposal knob; 1.0 = shipped size)
+MS = 1.15  # geometry scale (1.15 agreed with orch-lead, 2026-12-07)
 
 
 def base():
@@ -179,8 +179,8 @@ def frames():
                             stance='step_r', hat_tip=1)
     F['duck'] = marx(by=14, hy=1, lg=(-9, -46, 5), rg=(9, -46, 5), stance='duck')
     # punches: head = glove ends high above head, body = glove at shoulder height, torso dips
-    F['punch_left_head'] = marx(bx=-2, lean=-2, hx=1, lg=(-5, -100, 5), rg=(11, -55, 5), lift=34)
-    F['punch_right_head'] = marx(bx=2, lean=2, hx=-1, lg=(-11, -55, 5), rg=(5, -100, 5), lift=34)
+    F['punch_left_head'] = marx(bx=-2, lean=-2, hx=1, lg=(-5, -95, 5), rg=(11, -55, 5), lift=34)
+    F['punch_right_head'] = marx(bx=2, lean=2, hx=-1, lg=(-11, -55, 5), rg=(5, -95, 5), lift=34)
     F['punch_left_body'] = marx(bx=-2, by=3, lean=-2, hx=1, lg=(-7, -76, 5), rg=(11, -50, 5),
                                 stance='wide', lift=14)
     F['punch_right_body'] = marx(bx=2, by=3, lean=2, hx=-1, lg=(-11, -50, 5), rg=(7, -76, 5),
