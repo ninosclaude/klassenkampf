@@ -43,9 +43,9 @@ def main():
     M = marx.frames(); reanchor_floor(M['ko'])
     G = miethai.frames(); reanchor_floor(G['kd_down'])
     print('marx', write_sheet('marx', M,
-          'Bottom row of each frame = feet line at the anchor (128,230). hit_flash = 1-2 frames white flash on hit.'))
+          'Bottom row of each frame = feet line at the anchor (128,239). hit_flash = 1-2 frames white flash on hit.'))
     print('miet-hai', write_sheet('miet-hai', G,
-          'Anchor (128,184). Tells: jab=glasses lift+glint; hook=arm far back, alternate hook_telegraph_1/2; '
+          'Anchor (128,200). Tells: jab=glasses lift+glint; hook=arm far back, alternate hook_telegraph_1/2; '
           'uppercut=crouch, alternate uppercut_telegraph_1/2 (body flash). hit_flash optional.'))
 
     scene.ring().to_image().save(os.path.join(OUT, 'ring.png'))

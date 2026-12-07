@@ -9,7 +9,7 @@ def base():
 
 
 def marx(bx=0, by=0, hx=0, hy=0, lg=(-12, -55, 5), rg=(12, -55, 5),
-         stance='stand', sweat=False, hat_tip=1, lean=0, glove_behind=None):
+         stance='stand', sweat=False, hat_tip=1, lean=0, glove_behind=None, lift=0):
     """bx/by: torso shift, hx/hy: extra head shift, lg/rg: (x,y,r) of the
     screen-left / screen-right glove in feet-local coords.
     stance: 'stand' | 'duck' | 'wide' | 'step_l' | 'step_r'."""
@@ -43,9 +43,9 @@ def marx(bx=0, by=0, hx=0, hy=0, lg=(-12, -55, 5), rg=(12, -55, 5),
         for s in (-1, 1):
             off = 0
             if stance == 'step_l' and s == -1:
-                off = -7
+                off = -10
             if stance == 'step_r' and s == 1:
-                off = 7
+                off = 10
             top_x = s * 6 + bx * 0.6
             l.poly([(top_x - 3, T0 + 10), (top_x + 3, T0 + 10),
                     (s * 7 + 3 + off, -5), (s * 7 - 3 + off, -5)], 'S')
@@ -152,6 +152,7 @@ def marx(bx=0, by=0, hx=0, hy=0, lg=(-12, -55, 5), rg=(12, -55, 5),
                 l.px(hc[0] + dx, hc[1] + dy, 'C')
                 l.px(hc[0] + dx, hc[1] + dy + 1, 'C')
         b.paste(part(b, drops, outline=False))
+    b.ay += lift  # whole figure hops up/forward (punch lunge, as in the genre)
     return b
 
 
@@ -171,23 +172,24 @@ def frames():
     F['idle_1'] = marx()
     F['idle_2'] = marx(by=1, lg=(-12, -53, 5), rg=(12, -53, 5))
     # dodges: whole body slides ~16px and leans; NES-style big readable shift
-    F['dodge_left'] = marx(bx=-12, lean=-4, hx=-3, hy=2, lg=(-22, -54, 5), rg=(-6, -56, 5),
+    F['dodge_left'] = marx(bx=-17, lean=-4, hx=-3, hy=2, lg=(-27, -54, 5), rg=(-11, -56, 5),
                            stance='step_l', hat_tip=1)
-    F['dodge_right'] = marx(bx=12, lean=4, hx=3, hy=2, lg=(6, -56, 5), rg=(22, -54, 5),
+    F['dodge_right'] = marx(bx=17, lean=4, hx=3, hy=2, lg=(11, -56, 5), rg=(27, -54, 5),
                             stance='step_r', hat_tip=1)
     F['duck'] = marx(by=14, hy=1, lg=(-9, -46, 5), rg=(9, -46, 5), stance='duck')
     # punches: head = glove ends high above head, body = glove at shoulder height, torso dips
-    F['punch_left_head'] = marx(bx=-2, lean=-2, hx=1, lg=(-6, -82, 4), rg=(11, -56, 5))
-    F['punch_right_head'] = marx(bx=2, lean=2, hx=-1, lg=(-11, -56, 5), rg=(6, -82, 4))
-    F['punch_left_body'] = marx(bx=-2, by=5, lean=-2, hx=1, lg=(-8, -60, 4), rg=(11, -50, 5),
-                                stance='wide')
-    F['punch_right_body'] = marx(bx=2, by=5, lean=2, hx=-1, lg=(-11, -50, 5), rg=(8, -60, 4),
-                                 stance='wide')
+    F['punch_left_head'] = marx(bx=-2, lean=-2, hx=1, lg=(-5, -100, 5), rg=(11, -55, 5), lift=34)
+    F['punch_right_head'] = marx(bx=2, lean=2, hx=-1, lg=(-11, -55, 5), rg=(5, -100, 5), lift=34)
+    F['punch_left_body'] = marx(bx=-2, by=3, lean=-2, hx=1, lg=(-7, -76, 5), rg=(11, -50, 5),
+                                stance='wide', lift=14)
+    F['punch_right_body'] = marx(bx=2, by=3, lean=2, hx=-1, lg=(-11, -50, 5), rg=(7, -76, 5),
+                                 stance='wide', lift=14)
     F['super_windup'] = marx(bx=4, by=10, lean=4, hy=1, lg=(-12, -50, 5), rg=(20, -30, 6),
                              stance='duck')
-    sp = marx(bx=1, by=-2, lean=1, lg=(-12, -52, 5), rg=(4, -96, 6))
+    sp = marx(bx=1, by=-2, lean=1, lg=(-12, -52, 5), rg=(4, -104, 7))
     from px import part as _p
-    sp.paste(_p(sp, lambda l: star_burst(l, 4, -104), outline=False))
+    sp.paste(_p(sp, lambda l: star_burst(l, 4, -114), outline=False))
+    sp.ay += 38
     F['super_punch'] = sp
     # hit: knocked back toward camera = slightly lower + gloves flung out, plus a white flash
     F['hit'] = marx(by=3, hy=3, lg=(-20, -48, 5), rg=(18, -52, 5), stance='wide')

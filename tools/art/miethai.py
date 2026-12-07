@@ -9,11 +9,12 @@ Telegraphs (distinct per attack so players learn them):
 """
 from px import Layer, part, whiten
 
-CW, CH, AX, AY = 180, 170, 90, 160
+HS = 1.3  # geometry scale: drawn bigger, not pixel-doubled
+CW, CH, AX, AY = 250, 236, 125, 220
 
 
 def base():
-    return Layer(CW, CH, AX, AY)
+    return Layer(CW, CH, AX, AY, S=HS)
 
 
 def hai(bx=0, by=0, hx=0, hy=0, lg=(-13, -82, 8), rg=(13, -82, 8), face='grin',
@@ -203,20 +204,20 @@ def frames():
     # jab: small tell, fast
     F['jab_telegraph'] = hai(bx=-1, lg=(-19, -72, 8), rg=(13, -82, 8), face='glint',
                              glasses_dy=-2, spark=(-12, -94))
-    F['jab_strike'] = hai(bx=-3, lean=-2, lg=(-2, -44, 11), rg=(14, -80, 8), front=('l',))
+    F['jab_strike'] = hai(bx=-3, lean=-2, lg=(-2, -26, 11), rg=(14, -80, 8), front=('l',))
     # hook (screen-left arm swings in): arm far back + glasses glint, two alternating frames
     F['hook_telegraph_1'] = hai(bx=5, lean=3, hx=2, lg=(-36, -82, 9), rg=(12, -82, 8),
                                 face='grin', front=('r',))
     F['hook_telegraph_2'] = hai(bx=5, lean=3, hx=2, lg=(-36, -82, 9), rg=(12, -82, 8),
                                 face='glint', spark=(-4, -95), front=('r',))
-    F['hook_strike'] = hai(bx=-6, lean=-5, hx=-3, lg=(-4, -42, 12), rg=(16, -78, 8),
+    F['hook_strike'] = hai(bx=-6, lean=-5, hx=-3, lg=(-3, -26, 12), rg=(16, -78, 8),
                            stance='wide', front=('l',))
     # uppercut (screen-right arm from below): crouch, glove low, body flashes
     F['uppercut_telegraph_1'] = hai(by=9, hy=1, lg=(-13, -72, 8), rg=(24, -18, 9),
                                     stance='wide', face='grin')
     F['uppercut_telegraph_2'] = hai(by=9, hy=1, lg=(-13, -72, 8), rg=(24, -18, 9),
                                     stance='wide', face='flash')
-    F['uppercut_strike'] = hai(by=-3, bx=2, lean=2, lg=(-14, -80, 8), rg=(5, -50, 12),
+    F['uppercut_strike'] = hai(by=-3, bx=2, lean=2, lg=(-14, -80, 8), rg=(3, -30, 12),
                                face='grin', front=('r',))
     F['hit_head_left'] = hai(bx=-1, hx=-6, hy=1, lean=-2, lg=(-24, -70, 8), rg=(17, -66, 8),
                              face='ouch')

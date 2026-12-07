@@ -58,7 +58,7 @@ def ring():
             x += 11
     # ---- string of lights along the top of the hall
     for x in range(0, W):
-        y = 43 + int(2.5 * abs(((x % 64) - 32) / 32.0) ** 2 * -1 + 2.5)
+        y = 54 + int(2.5 * abs(((x % 64) - 32) / 32.0) ** 2 * -1 + 2.5)
         l.px(x, y, 'g')
         if x % 8 == 4:
             c = LIGHTS[(x // 8) % 4]
@@ -67,11 +67,11 @@ def ring():
     txt = 'DIE LINKE · BO UNTERSCHLEISSHEIM'
     tw = len(txt) * 6 - 1
     bx0 = (W - tw) // 2
-    l.rect(bx0 - 4, 48, bx0 + tw + 3, 58, 'R')
-    l.rect(bx0 - 4, 48, bx0 + tw + 3, 48, 'K'); l.rect(bx0 - 4, 58, bx0 + tw + 3, 58, 'K')
-    l.rect(bx0 - 5, 49, bx0 - 5, 57, 'K'); l.rect(bx0 + tw + 4, 49, bx0 + tw + 4, 57, 'K')
-    l.rect(bx0 - 3, 49, bx0 + tw + 2, 49, 'r')
-    l.text(txt, bx0, 50, 'W')
+    l.rect(bx0 - 4, 40, bx0 + tw + 3, 50, 'R')
+    l.rect(bx0 - 4, 50, bx0 + tw + 3, 50, 'K')
+    l.rect(bx0 - 5, 40, bx0 - 5, 49, 'K'); l.rect(bx0 + tw + 4, 40, bx0 + tw + 4, 49, 'K')
+    l.rect(bx0 - 3, 41, bx0 + tw + 2, 41, 'r')
+    l.text(txt, bx0, 42, 'W')
     # ---- apron at the back edge of the ring
     l.rect(0, 92, W - 1, 99, 'r')
     l.line(0, 92, W - 1, 92, 'K')

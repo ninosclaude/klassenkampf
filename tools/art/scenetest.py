@@ -4,8 +4,8 @@ from PIL import Image
 import marx, miethai, scene
 from px import anchored_frame, reanchor_floor
 
-MARX_A = (128, 230)
-OPP_A = (128, 184)
+MARX_A = (128, 239)
+OPP_A = (128, 200)
 
 
 def compose(opp_layer, marx_layer):

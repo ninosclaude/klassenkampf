@@ -30,21 +30,24 @@ Rule: characters have the **saturated** colours, the background the **muted** on
 ## 3. Screen layout (256×240)
 ```
 y   0..39   HUD band (hud.png), no scene
-y  40..47   string of lights (4 colours, alternating)
-y  48..58   banner "DIE LINKE · BO UNTERSCHLEISSHEIM" (red, white pixel font)
+y  40..50   banner "DIE LINKE · BO UNTERSCHLEISSHEIM" (red, white pixel font), directly under the HUD so the opponent's head never covers it
+y  52..57   string of lights (4 colours, alternating)
 y  52..92   crowd: 3 rows, muted, some Santa hats, no detail
 y  64/74/84 ropes, candy-cane red/white, posts with snow cap at x 12 / 238
 y  92..99   apron at the back of the ring (dark red, white stars)
 y 100..239  floor: flat blue, NO pattern
 ```
-- **Opponent anchor (feet): (128,184)**, **Marx anchor (feet): (128,230)**. Marx is drawn last, in front of the opponent's legs, as in the genre.
+- **Opponent anchor (feet): (128,200)**, **Marx anchor (feet): (128,239)** (bottom edge). Marx is drawn last and only covers the opponent's legs; **face, shoulders, gloves (= the tells) stay clear**.
+- Opponent fills ~60% of the height (~150 px). That makes the tells readable from 1 m on the iPad.
+- Marx **lunges upwards** when punching (baked into the frames): head punch → glove at the opponent's chin, body punch → at the belly.
+- Opponent strikes end at Marx's head height (~y 180). Dodges move Marx ±17 px, so a hit and a dodge are clearly told apart.
 - Frame convention: the bottom row of each frame = feet line, centred horizontally → `drawImage(sheet, f.x,f.y,f.w,f.h, ax - f.w/2, ay - f.h + 1, f.w, f.h)`. Dodges and lean are **baked into the frames**.
 
 ## 4. Sprite sizes
 | Figure | Height | Width (guard) | Notes |
 |---|---|---|---|
-| Marx (back view) | ~72 px | ~40 px | Dodges move him ±12 px plus lean |
-| Miet-Hai (front view) | ~120 px | ~60 px | Strike glove grows to r=12 (comes "towards the camera") |
+| Marx (back view) | ~72 px | ~40 px | Deliberately smaller and narrower than the opponent; dodge ±17 px plus lean |
+| Miet-Hai (front view) | ~150 px | ~80 px | Drawn at geometry scale ×1.3 (bigger shapes, still 1-px outlines, no pixel doubling) |
 | Portraits | 48×48 incl. 2 px frame | | Between rounds / cornerman |
 
 ## 5. Characters

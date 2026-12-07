@@ -53,63 +53,93 @@ K = IDX['K']
 class Layer:
     """Palette-indexed canvas with an anchor-relative coordinate system."""
 
-    def __init__(self, w, h, ax, ay):
+    def __init__(self, w, h, ax, ay, S=1.0):
         self.a = np.zeros((h, w), dtype=np.uint8)
         self.ax, self.ay = ax, ay  # array position of local (0,0)
+        self.S = S                 # geometry scale: shapes are *drawn* bigger, never pixel-doubled
 
     @classmethod
     def like(cls, other):
-        return cls(other.a.shape[1], other.a.shape[0], other.ax, other.ay)
+        return cls(other.a.shape[1], other.a.shape[0], other.ax, other.ay, other.S)
 
-    # -- primitives (local coords, inclusive ranges)
-    def px(self, x, y, c):
-        X, Y = int(round(x)) + self.ax, int(round(y)) + self.ay
+    # -- raw pixel ops (pixel coords relative to anchor, unscaled)
+    def _set(self, X, Y, c):
+        X, Y = int(X) + self.ax, int(Y) + self.ay
         if 0 <= Y < self.a.shape[0] and 0 <= X < self.a.shape[1]:
             self.a[Y, X] = IDX[c]
 
-    def rect(self, x0, y0, x1, y1, c):
-        x0, x1 = sorted((int(round(x0)), int(round(x1))))
-        y0, y1 = sorted((int(round(y0)), int(round(y1))))
+    def _rect(self, x0, y0, x1, y1, c):
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
-                self.px(x, y, c)
+                self._set(x, y, c)
 
-    def ell(self, cx, cy, rx, ry, c):
+    def _ell(self, cx, cy, rx, ry, c):
         if rx <= 0 or ry <= 0:
             return
         for y in range(int(math.floor(cy - ry)) - 1, int(math.ceil(cy + ry)) + 2):
             for x in range(int(math.floor(cx - rx)) - 1, int(math.ceil(cx + rx)) + 2):
                 if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
-                    self.px(x, y, c)
+                    self._set(x, y, c)
+
+    # -- primitives in design coords (scaled by S)
+    def _cell(self, v):
+        return int(math.floor(v * self.S + 1e-6))
+
+    def px(self, x, y, c):
+        if self.S == 1:
+            self._set(round(x), round(y), c)
+            return
+        x, y = round(x), round(y)
+        x0, y0 = self._cell(x), self._cell(y)
+        x1, y1 = max(x0, self._cell(x + 1) - 1), max(y0, self._cell(y + 1) - 1)
+        self._rect(x0, y0, x1, y1, c)
+
+    def rect(self, x0, y0, x1, y1, c):
+        x0, x1 = sorted((int(round(x0)), int(round(x1))))
+        y0, y1 = sorted((int(round(y0)), int(round(y1))))
+        if self.S == 1:
+            self._rect(x0, y0, x1, y1, c)
+            return
+        self._rect(self._cell(x0), self._cell(y0),
+                   max(self._cell(x0), self._cell(x1 + 1) - 1),
+                   max(self._cell(y0), self._cell(y1 + 1) - 1), c)
+
+    def ell(self, cx, cy, rx, ry, c):
+        S = self.S
+        self._ell(cx * S, cy * S, rx * S, ry * S, c)
 
     def poly(self, pts, c):
+        S = self.S
+        pts = [(p[0] * S, p[1] * S) for p in pts]
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
         for y in range(int(math.floor(min(ys))), int(math.ceil(max(ys))) + 1):
             for x in range(int(math.floor(min(xs))), int(math.ceil(max(xs))) + 1):
                 if _inside(x, y, pts):
-                    self.px(x, y, c)
+                    self._set(x, y, c)
 
     def line(self, x0, y0, x1, y1, c, w=1):
+        S = self.S
+        x0, y0, x1, y1 = x0 * S, y0 * S, x1 * S, y1 * S
         n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
         for i in range(n + 1):
             t = i / max(n, 1)
             x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
             if w <= 1:
-                self.px(x, y, c)
+                self._set(round(x), round(y), c)
             else:
-                self.ell(x, y, w / 2, w / 2, c)
+                self._ell(x, y, w * S / 2, w * S / 2, c)
 
     def text(self, s, x, y, c, scale=1, spacing=1):
-        """Draw text with the 5x7 font, top-left at (x,y)."""
+        """Draw text with the 5x7 font, top-left at (x,y).  Pixel coords, never geometry-scaled."""
         cx = x
         for ch in s:
             g = FONT.get(ch, FONT['?'])
             for gy, row in enumerate(g):
                 for gx, v in enumerate(row):
                     if v == '#':
-                        self.rect(cx + gx * scale, y + gy * scale,
-                                  cx + gx * scale + scale - 1, y + gy * scale + scale - 1, c)
+                        self._rect(cx + gx * scale, y + gy * scale,
+                                   cx + gx * scale + scale - 1, y + gy * scale + scale - 1, c)
             cx += (5 + spacing) * scale
 
     # -- whole-layer ops
