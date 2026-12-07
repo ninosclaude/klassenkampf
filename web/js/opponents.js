@@ -317,7 +317,7 @@ export const OPPONENTS = {
         heartCost: 2,
         blockable: true,
         dodgeSafe: ['left', 'right', 'duck'],
-        counterTarget: 'body',
+        counterTarget: 'head',
         counterWindowLast: 12,
         flashAt: 18, // Selbst beim Boss >= 18f Warnzeit!
         audioCue: 'jab',

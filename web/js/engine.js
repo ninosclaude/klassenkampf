@@ -178,6 +178,7 @@ export class BoxingEngine {
       guardSwitchTimer: this.oppConfig.guard.switchMax,
       aiCooldown: this.oppConfig.ai.cooldownByRound[0],
       blockedStreak: 0, // Anti-Mashing: nach 2-3 Blocks kontert der Gegner sofort!
+      idlePokeStreak: 0, // Anti-Open-Zone-Cheese: nach 2 Neutral-Pokes kontert der Gegner sofort!
       currentAttack: null,
       attackHitApplied: false,
       strikeLandedOnPlayer: false,
@@ -448,6 +449,7 @@ export class BoxingEngine {
     this.opp.currentAttack = null;
     this.opp.comboQueue = [];
     this.opp.blockedStreak = 0;
+    this.opp.idlePokeStreak = 0;
     this.opp.aiCooldown = cfg.ai.cooldownByRound[Math.min(2, roundNum - 1)];
     this.opp.guardZone = cfg.guard.initial;
 
@@ -775,14 +777,22 @@ export class BoxingEngine {
       if (blocked) {
         this._opponentBlockPunch(impactX, impactY, false, false);
       } else {
-        // Offene Zone im Neutral: kurzer Streiftreffer (1-2 Schaden), Gegner schließt sofort Deckung
-        // und drückt mit eigenem Angriff nach -> blindes Mashing verliert Herzen & wird bestraft!
+        // Offene Zone im Neutral: kurzer Streiftreffer (1-2 Schaden), Gegner schließt sofort Deckung;
+        // nach 2 Neutral-Pokes kontert er mit einem Punish-Schlag (gegen Open-Zone-Cheese)!
         const pokeDmg = this.oppConfig.guard.armoredHead ? 2 : 1;
         o.guardZone = p.punchTarget === 'head' ? 'high' : 'low';
         o.guardSwitchTimer = 46;
         o.stunHitsLeft = 0;
-        o.aiCooldown = Math.min(o.aiCooldown, 12);
+        o.idlePokeStreak++;
         this._applyOpponentHit(pokeDmg, false, impactX, impactY, false, true, false);
+        if (o.hp > 0 && o.idlePokeStreak >= 2) {
+          o.idlePokeStreak = 0;
+          o.blockedStreak = 0;
+          const punishMove = Math.random() < 0.55 ? 'jab' : 'hook';
+          this._startOpponentAttack(punishMove, [], true);
+        } else {
+          o.aiCooldown = Math.min(o.aiCooldown, 12);
+        }
       }
       return;
     }
@@ -862,12 +872,13 @@ export class BoxingEngine {
 
     if (keepCurrentState) return;
 
-    // Anti-Mashing: Nach 2-3 geblockten Schlägen kontert der Gegner SOFORT!
+    // Anti-Mashing: Nach 2-3 geblockten Schlägen kontert der Gegner SOFORT mit einem Punish-Schlag!
     const threshold = this.oppConfig.guard.counterAfterBlocks || 3;
     if (o.blockedStreak >= threshold) {
       o.blockedStreak = 0;
+      o.idlePokeStreak = 0;
       const counterMove = Math.random() < 0.6 ? 'jab' : 'hook';
-      this._startOpponentAttack(counterMove, []);
+      this._startOpponentAttack(counterMove, [], true);
       return;
     }
 
@@ -957,6 +968,7 @@ export class BoxingEngine {
           o.currentAttack = null;
           o.stunHitsLeft = 0;
           o.blockedStreak = 0;
+          o.idlePokeStreak = 0;
           const baseCd = cfg.ai.cooldownByRound[Math.min(2, this.round - 1)];
           o.aiCooldown = baseCd + Math.floor(Math.random() * cfg.ai.cooldownJitter);
         }
@@ -1006,7 +1018,7 @@ export class BoxingEngine {
     this._startOpponentAttack(first, rest);
   }
 
-  _startOpponentAttack(attackId, followUpSeq = []) {
+  _startOpponentAttack(attackId, followUpSeq = [], isPunish = false) {
     const o = this.opp;
     const cfg = this.oppConfig;
     const atk = cfg.attacks[attackId] || cfg.attacks.jab;
@@ -1017,7 +1029,8 @@ export class BoxingEngine {
     // Garantiert mindestens flashAt + 4 Frames damit Blitz & Ton immer rechtzeitig zünden!
     o.stateTimer = Math.max(atk.flashAt + 4, atk.telegraphBase - speedBonus);
     o.telegraphFlash = false;
-    o.telegraphMashed = false;
+    // Punish-Konter nach Mashing/Cheese können nicht versehentlich per Mash ge-star-kontert werden -> Ausweichen!
+    o.telegraphMashed = Boolean(isPunish);
     o.strikeLandedOnPlayer = false;
     o.counterGiven = false;
   }
@@ -1208,9 +1221,9 @@ export class BoxingEngine {
       return;
     }
 
-    // Spieler-Aufstehen: Canvas-Tap, jeder Touch-/Tasten-Tap & jeder Gamepad-Knopf!
+    // Spieler-Aufstehen: Canvas-Tap (confirm), jeder Touch-/Tasten-Tap & jeder Gamepad-Knopf!
     if (kd.who === 'player' && kd.count >= 1 && kd.count < 10) {
-      if (input.anyActionTap) {
+      if (input.anyActionTap || input.anyConfirm || input.justPressed?.confirm) {
         this.player.riseProgress += 14;
         this.audio?.playMenuMove();
         if (this.player.riseProgress >= 100) {
