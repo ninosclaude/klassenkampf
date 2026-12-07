@@ -1,8 +1,7 @@
 // Verzögerungsfreier Unified Input Manager:
-// 1. 8BitDo NES Bluetooth-Controller (verbindliches NES-Original-Mapping unter iPadOS Safari)
-// 2. iPad Touch-Buttons (Pointer Events, Multi-Touch, null 300ms-Delay)
-// 3. Tastatur (Desktop-Test)
-// Wird exakt einmal pro 60-Hz-Logik-Tick gesampelt.
+// - Edge-Queues für Touch (pointerdown) & Tastatur (keydown): kurze Taps (< 1 Tick) gehen NIE verloren!
+// - 8BitDo NES Bluetooth-Controller (verbindliches NES-Original-Mapping + A/B-Tausch im Pausenmenü)
+// - Canvas-Taps & jeder Gamepad-Knopf zählen beim Aufstehen nach Knockdown.
 
 const ACTIONS = [
   'dodgeLeft',
@@ -26,23 +25,26 @@ export class InputManager {
     this.onUserGesture = onUserGesture;
 
     this._keysDown = new Set();
-    this._touchPointers = new Map();
-    this._touchQueued = new Set();
+    this._touchPointers = new Map(); // pointerId -> action (Halte-Zustand)
+    this._touchJustPressed = new Set(); // Flanken-Queue für kurze Touch-Taps (< 1 Tick)
+    this._keyJustPressed = new Set();   // Flanken-Queue für kurze Tasten-Taps (< 1 Tick)
     this._prevHeld = this._emptyMap();
 
-    // Gamepad-Status (inkl. 8BitDo-Erkennung beim ersten Knopfdruck unter Safari)
+    // Gamepad-Status
     this.gamepadConnected = false;
     this.gamepadName = '';
     this.swapAB = this._loadSwapAB();
     this._gpPrevDown = false;
     this._gpDownReleaseAge = 999;
     this._gpDuckLatch = 0;
+    this._gpPrevRawButtons = new Array(16).fill(false);
 
     // Ausgabe pro 60-Hz-Tick
     this.held = this._emptyMap();
     this.justPressed = this._emptyMap();
     this.anyConfirm = false;
     this.anyActionTap = false;
+    this.anyGamepadPress = false;
 
     this._bindKeyboard();
     this._bindGamepadEvents();
@@ -54,15 +56,37 @@ export class InputManager {
     return m;
   }
 
+  _keyCodeToActions(code) {
+    const up = this._keysDown.has('ArrowUp') || this._keysDown.has('KeyW');
+    const out = [];
+    if (code === 'ArrowLeft' || code === 'KeyA') out.push('dodgeLeft');
+    if (code === 'ArrowRight' || code === 'KeyD') out.push('dodgeRight');
+    if (code === 'ArrowDown' || code === 'KeyS') out.push('duck');
+    if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') out.push('guard');
+    if (code === 'KeyU' || code === 'KeyQ') out.push('headLeft');
+    if (code === 'KeyI' || code === 'KeyE') out.push('headRight');
+    if (code === 'KeyJ' || code === 'KeyZ') out.push(up ? 'headLeft' : 'bodyLeft');
+    if (code === 'KeyK' || code === 'KeyX') out.push(up ? 'headRight' : 'bodyRight');
+    if (code === 'Enter' || code === 'KeyC') { out.push('superPunch'); out.push('confirm'); }
+    if (code === 'Space') out.push('confirm');
+    if (code === 'Tab' || code === 'KeyR') out.push('select');
+    if (code === 'KeyP' || code === 'Escape') out.push('pause');
+    return out;
+  }
+
   _bindKeyboard() {
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
         e.preventDefault();
       }
+      this._keysDown.add(e.code);
       if (!e.repeat) {
         this.onUserGesture?.();
+        // Flanke sofort in Queue speichern -> überlebt auch keydown+keyup im selben Tick!
+        for (const act of this._keyCodeToActions(e.code)) {
+          this._keyJustPressed.add(act);
+        }
       }
-      this._keysDown.add(e.code);
     }, { passive: false });
 
     window.addEventListener('keyup', (e) => {
@@ -72,6 +96,8 @@ export class InputManager {
     window.addEventListener('blur', () => {
       this._keysDown.clear();
       this._touchPointers.clear();
+      this._touchJustPressed.clear();
+      this._keyJustPressed.clear();
     });
   }
 
@@ -119,6 +145,10 @@ export class InputManager {
         this.onUserGesture?.();
         const pid = e.pointerId ?? 'mouse';
         this._touchPointers.set(pid, action);
+        // Flanke direkt queuen -> selbst 1-ms-Touch-Taps (< 1 Tick) gehen niemals verloren!
+        if (action in this.held) {
+          this._touchJustPressed.add(action);
+        }
         btn.classList.add('is-pressed');
         try {
           if (e.pointerId !== undefined && btn.setPointerCapture) {
@@ -146,11 +176,18 @@ export class InputManager {
 
   triggerCanvasTap() {
     this.onUserGesture?.();
-    this._touchQueued.add('confirm');
+    this._touchJustPressed.add('confirm');
+  }
+
+  triggerAction(action) {
+    if (action in this.held) {
+      this._touchJustPressed.add(action);
+    }
   }
 
   _readGamepad() {
     const state = this._emptyMap();
+    this.anyGamepadPress = false;
     if (!navigator.getGamepads) return state;
 
     const pads = navigator.getGamepads();
@@ -171,6 +208,7 @@ export class InputManager {
       this._gpPrevDown = false;
       this._gpDownReleaseAge = 999;
       this._gpDuckLatch = 0;
+      this._gpPrevRawButtons.fill(false);
       return state;
     }
 
@@ -181,11 +219,21 @@ export class InputManager {
     }
 
     const btn = (i) => Boolean(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
+
+    // Jeder beliebige Gamepad-Knopfdruck (für Aufsteh-Mashing nach Knockdown!)
+    const maxB = Math.min(16, pad.buttons.length);
+    for (let i = 0; i < maxB; i++) {
+      const pressed = btn(i);
+      if (pressed && !this._gpPrevRawButtons[i]) {
+        this.anyGamepadPress = true;
+      }
+      this._gpPrevRawButtons[i] = pressed;
+    }
+
     const ax0 = pad.axes[0] || 0;
     const ax1 = pad.axes[1] || 0;
     const DEAD = 0.45;
 
-    // D-Pad: deckt sowohl Standard buttons[12..15] als auch axes[0]/axes[1] ab (8BitDo Pairing-Modi!)
     const left = btn(14) || ax0 < -DEAD;
     const right = btn(15) || ax0 > DEAD;
     const up = btn(12) || ax1 < -DEAD;
@@ -194,12 +242,11 @@ export class InputManager {
     if (left) state.dodgeLeft = true;
     if (right) state.dodgeRight = true;
 
-    // NES-Original-Mapping für Runter:
-    // Runter = Blocken (Deckung), Doppelt-Runter (innerhalb 18 Ticks) = Ducken!
+    // Runter = Blocken, Doppelt-Runter (<= 18 Ticks) = Ducken
     if (this._gpDuckLatch > 0) this._gpDuckLatch--;
     if (down && !this._gpPrevDown) {
       if (this._gpDownReleaseAge <= DOUBLE_TAP_WINDOW_TICKS) {
-        this._gpDuckLatch = 4; // Löst Ducken aus
+        this._gpDuckLatch = 4;
         this._gpDownReleaseAge = 999;
       }
     } else if (!down && this._gpPrevDown) {
@@ -214,15 +261,10 @@ export class InputManager {
     } else if (down) {
       state.guard = true;
     }
-    // Bonus für 4-Schulter-Controller (SN30/Pro/Xbox): L1/R1 ebenfalls Deckung
     if (btn(4) || btn(5)) {
       state.guard = true;
     }
 
-    // Verbindliches NES-Original-Schlag-Mapping:
-    // B (buttons[0], Fallback X=buttons[2]) = Linker Schlag
-    // A (buttons[1]) = Rechter Schlag
-    // Optional per Pausenmenü-Schalter "A/B TAUSCHEN" invertierbar (für unterschiedliche 8BitDo-Modi)
     const leftBtnIdx = this.swapAB ? 1 : 0;
     const rightBtnIdx = this.swapAB ? 0 : 1;
     const punchLeft = btn(leftBtnIdx) || btn(2);
@@ -236,16 +278,12 @@ export class InputManager {
       else state.bodyRight = true;
     }
 
-    // Start (buttons[9]) = ★ Star-Punch im Kampf (und Start/Bestätigen im Menü)
-    // Y (buttons[3]) ebenfalls optional Star-Punch für 4-Button-Pads
     if (btn(9) || btn(3)) {
       state.superPunch = true;
     }
     if (btn(9) || btn(0) || btn(1)) {
       state.confirm = true;
     }
-
-    // Select (buttons[8]) = Zwischenrunden-Recovery / Menü-Pause
     if (btn(8)) {
       state.select = true;
       state.pause = true;
@@ -293,31 +331,33 @@ export class InputManager {
     return state;
   }
 
-  _readTouch() {
+  _readTouchHeld() {
     const state = this._emptyMap();
     for (const action of this._touchPointers.values()) {
       if (action in state) state[action] = true;
     }
-    for (const action of this._touchQueued) {
-      if (action in state) state[action] = true;
-    }
-    this._touchQueued.clear();
     return state;
   }
 
   poll() {
     const kb = this._readKeyboard();
     const gp = this._readGamepad();
-    const tc = this._readTouch();
+    const tc = this._readTouchHeld();
 
     for (const a of ACTIONS) {
-      const now = kb[a] || gp[a] || tc[a];
-      this.justPressed[a] = now && !this._prevHeld[a];
-      this.held[a] = now;
-      this._prevHeld[a] = now;
+      const heldNow = kb[a] || gp[a] || tc[a];
+      const queuedEdge = this._touchJustPressed.has(a) || this._keyJustPressed.has(a);
+      this.justPressed[a] = (heldNow && !this._prevHeld[a]) || queuedEdge;
+      this.held[a] = heldNow || queuedEdge;
+      this._prevHeld[a] = heldNow;
     }
 
+    this._touchJustPressed.clear();
+    this._keyJustPressed.clear();
+
+    // Aufsteh-Taps nach Knockdown: Canvas-Tap (confirm), jeder Touch-/Tasten-Tap & jeder Gamepad-Knopf!
     this.anyActionTap =
+      this.justPressed.confirm ||
       this.justPressed.headLeft ||
       this.justPressed.headRight ||
       this.justPressed.bodyLeft ||
@@ -325,7 +365,9 @@ export class InputManager {
       this.justPressed.dodgeLeft ||
       this.justPressed.dodgeRight ||
       this.justPressed.duck ||
-      this.justPressed.superPunch;
+      this.justPressed.guard ||
+      this.justPressed.superPunch ||
+      this.anyGamepadPress;
 
     this.anyConfirm =
       this.justPressed.confirm ||

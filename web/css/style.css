@@ -94,6 +94,12 @@ body {
   min-height: 0;
 }
 
+.dock-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .dock-top-bar {
   display: flex;
   align-items: center;
@@ -251,42 +257,38 @@ body {
   to { filter: brightness(1.18); }
 }
 
-/* iPadOS Safari Audio-Unlock-Pill (nur sichtbar, falls noch kein Screen-Tap erfolgt ist) */
+/* iPadOS Safari Audio-Unlock-Pill im linken Dock (verdeckt niemals das Canvas/HUD!) */
 .audio-unlock-pill {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 15;
   display: none;
+  width: 100%;
   appearance: none;
   border: 2px solid var(--gold);
-  background: rgba(16, 24, 48, 0.92);
+  background: #1a2444;
   color: var(--gold);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 6px 6px;
+  border-radius: 8px;
   cursor: pointer;
   touch-action: none;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+  text-align: center;
 }
 
 .audio-unlock-pill.is-visible {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
 }
 
-/* Ergebnis-Buttons über dem unteren Rand */
+/* Ergebnis-Buttons sitzen sauber im unteren Bereich ohne Doppelung */
 .result-actions {
   position: absolute;
-  bottom: 12px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
   display: none;
-  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   z-index: 10;
 }
 

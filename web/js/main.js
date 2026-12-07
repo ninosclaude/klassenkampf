@@ -11,6 +11,7 @@ import {
   LOGICAL_H,
   TITLE_CARD_RECTS,
   TITLE_MODE_RECT,
+  CORNER_BOOST_RECT,
 } from './renderer.js';
 import { InputManager } from './input.js';
 import { TEXTS } from './texts.js';
@@ -62,17 +63,21 @@ async function boot() {
   window.addEventListener('pointerdown', unlockOnce, { passive: true });
   window.addEventListener('click', unlockOnce, { passive: true });
 
-  // Canvas-Tap: Auf dem Titelscreen direktes Antippen der 4 Gegner-Portraits & des Modus-Schalters!
+  // Canvas-Tap:
+  // - Blockiert, wenn Pause-Modal offen ist (#6)
+  // - Titelscreen: Direkt-Tap auf 4 Portraits & Modus-Schalter
+  // - Zwischenrunde: Direkt-Tap auf Extra-Kraft-Schub-Box (#8)
+  // - Knockdown / Menüs: Aufsteh-Tap / Weiter (#4)
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     audio.unlock();
+    if (pauseModal.classList.contains('is-open')) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const lx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * LOGICAL_W;
+    const ly = ((e.clientY - rect.top) / Math.max(1, rect.height)) * LOGICAL_H;
 
     if (engine.phase === PHASE.TITLE) {
-      const rect = canvas.getBoundingClientRect();
-      const lx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * LOGICAL_W;
-      const ly = ((e.clientY - rect.top) / Math.max(1, rect.height)) * LOGICAL_H;
-
-      // 1. Direkt auf eines der 4 Gegner-Portraits getippt?
       for (const card of TITLE_CARD_RECTS) {
         if (lx >= card.x - 3 && lx <= card.x + card.w + 3 && ly >= card.y - 3 && ly <= card.y + card.h + 4) {
           engine.tournamentMode = false;
@@ -84,17 +89,21 @@ async function boot() {
           return;
         }
       }
-
-      // 2. Modus-Schalter (Einzelkampf <-> Turnier 1-4)?
       const mr = TITLE_MODE_RECT;
       if (lx >= mr.x && lx <= mr.x + mr.w && ly >= mr.y - 2 && ly <= mr.y + mr.h + 2) {
         engine.toggleTournamentMode();
         return;
       }
-
-      // 3. Sonst Kampf mit ausgewähltem Gegner / Turnier starten
       engine.startNewMatch();
       return;
+    }
+
+    if (engine.phase === PHASE.BETWEEN_ROUNDS && !engine.cornerBonusUsed) {
+      const cb = CORNER_BOOST_RECT;
+      if (lx >= cb.x && lx <= cb.x + cb.w && ly >= cb.y - 2 && ly <= cb.y + cb.h + 2) {
+        engine.triggerCornerBoost();
+        return;
+      }
     }
 
     input.triggerCanvasTap();
@@ -155,8 +164,17 @@ async function boot() {
 
   document.getElementById('btn-resume').addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    engine.paused = false;
+    engine.setPaused(false);
     pauseModal.classList.remove('is-open');
+  }, { passive: false });
+
+  // Backdrop-Tap schließt Pause-Modal sauber (blockiert Eingaben dahinter)
+  pauseModal.addEventListener('pointerdown', (e) => {
+    if (e.target === pauseModal) {
+      e.preventDefault();
+      engine.setPaused(false);
+      pauseModal.classList.remove('is-open');
+    }
   }, { passive: false });
 
   document.getElementById('btn-restart').addEventListener('pointerdown', (e) => {
@@ -190,7 +208,7 @@ async function boot() {
 
   input.onGamepadChange(() => {
     gpBadge.classList.toggle('is-connected', input.gamepadConnected);
-    gpBadge.textContent = input.gamepadConnected ? TEXTS.hud.gamepadConnected : 'PAD';
+    gpBadge.textContent = input.gamepadConnected ? TEXTS.hud.gamepadBadgeOk : 'PAD';
   });
 
   // Ganzzahlige Pixel-Skalierung (visualViewport minus Docks/Safe-Area) + 2x Retina Backing-Store
@@ -269,10 +287,15 @@ async function boot() {
     engine._finishMatch(true, 'tko');
   }
 
+  const isStandalone = Boolean(
+    window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true
+  );
+
   const getUiState = () => ({
     gamepadConnected: input.gamepadConnected,
     audioReady: audio.isReady(),
     audioMuted: audio.muted,
+    isStandalone,
   });
 
   syncOverlays();
@@ -292,6 +315,15 @@ async function boot() {
 
     stepFixed(delta, () => {
       input.poll();
+      // Falls Pause-Modal auf Titelscreen/Intro offen ist: Escape/Select/Start schließt es, blockiert Eingaben dahinter!
+      const modalOpenOutsideFight = pauseModal.classList.contains('is-open') && !engine.paused;
+      if (modalOpenOutsideFight) {
+        if (input.justPressed.pause || input.justPressed.select || input.justPressed.confirm) {
+          pauseModal.classList.remove('is-open');
+          audio.playMenuMove();
+        }
+        return;
+      }
       engine.tick(input);
     });
 

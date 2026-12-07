@@ -10,6 +10,7 @@ export const TEXTS = {
     org: 'DIE LINKE • BO UNTERSCHLEISSHEIM',
     prompt: 'START / TIPPEN: KAMPF STARTEN',
     audioHint: 'EINMAL TIPPEN FÜR TON (STUMM AUS)',
+    pwaHint: 'TIPP: ZUM HOME-BILDSCHIRM FÜR VOLLBILD',
     gamepadReady: 'GAMEPAD ERKANNT!',
     subtitle: '8-BIT SOLIDARITÄTS-BOXEN',
     chooseHint: '◄/► GEGNER WÄHLEN',
@@ -47,8 +48,8 @@ export const TEXTS = {
       lossQuote: 'NEIN! DER MIETDECKEL... ER HÄLT!',
       coachTips: {
         round1: [
-          'BLITZT SEINE BRILLE AUF, KOMMT DER JAB - WEICH AUS UND KONTER!',
-          'SCHWINGT ER DEN ARM WEIT ZURÜCK, HILFT AUSWEICHEN ODER KÖRPER-KONTER!',
+          'HEBT ER DIE BRILLE MIT BLITZ, KOMMT DER JAB - AUSWEICHEN UND KOPF-KONTER!',
+          'ZIEHT ER DEN ARM WEIT ZURÜCK UND DIE BRILLE BLITZT WEISS, KOMMT DER HAKEN - AUSWEICHEN ODER KÖRPER-KONTER!',
         ],
         round2: [
           'WIRD ER BLASS IN DER HOCKE, KOMMT DER NEBENKOSTEN-HAMMER - SEITLICH WEG!',
@@ -159,10 +160,9 @@ export const TEXTS = {
     points: 'PUNKTE',
     roundShort: 'RD',
     exhausted: 'ERSCHÖPFT!',
-    gamepadConnected: 'GAMEPAD ERKANNT',
+    gamepadBadgeOk: 'PAD OK',
     audioOn: 'TON AN',
     audioOff: 'TON AUS',
-    tapForAudio: 'TIPPEN FÜR TON',
   },
 
   calls: {
@@ -189,9 +189,8 @@ export const TEXTS = {
     coachName: 'GENOSSE COACH',
     header: (round) => `PAUSE NACH RUNDE ${round}`,
     continuePrompt: 'TIPPEN ODER START FÜR NÄCHSTE RUNDE',
-    selectHint: 'SELECT: EXTRA-KRAFT-SCHUB!',
+    selectHint: '+ EXTRA-KRAFT (TIPPEN / SELECT)',
     genericLowStamina: 'ACHTE AUF DEINE HERZEN, KARL! ERST AUSWEICHEN, DANN ZUSCHLAGEN!',
-    genericWinning: 'STARK, KARL! BLEIB RHYTHMISCH UND HEB DIR STERNE AUF!',
   },
 
   result: {
@@ -217,18 +216,5 @@ export const TEXTS = {
     rematch: 'NOCHMAL BOXEN',
     nextOpponent: 'NÄCHSTER GEGNER',
     toTitle: 'GEGNERWAHL',
-  },
-
-  pause: {
-    title: 'PAUSE & STEUERUNG',
-    resume: 'WEITERBOXEN',
-    restart: 'KAMPF NEU STARTEN',
-    toTitle: 'GEGNERWAHL',
-    touchTitle: 'IPAD / TOUCH',
-    touchDesc: 'LINKS: AUSWEICHEN, DUCKEN, DECKUNG • RECHTS: KOPF/KÖRPER L/R & STERN',
-    gamepadTitle: '8BITDO / BLUETOOTH-GAMEPAD (NES-MAPPING)',
-    gamepadDesc: 'D-PAD: ◄/► AUSWEICHEN • ▼ BLOCKEN • 2×▼ DUCKEN • ▲+A/B KOPF • B LINKS • A RECHTS • START ★ SUPER-SCHLAG • SELECT PAUSE / PAUSEN-SCHUB',
-    keyboardTitle: 'TASTATUR (TEST)',
-    keyboardDesc: 'A/D ODER PFEILE L/R: AUSWEICHEN • S/UNTEN: DUCKEN • LEERTASTE: DECKUNG • J/K: KÖRPER L/R • U/I (ODER OBEN+J/K): KOPF L/R • ENTER: STERN • P: PAUSE',
   },
 };

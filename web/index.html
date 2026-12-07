@@ -18,9 +18,12 @@
   <div id="app" class="app-shell">
     <!-- Linkes Touch-Bedienfeld im Letterbox-Bereich (Ausweichen, Ducken, Deckung) -->
     <aside class="dock dock-left" aria-label="Bewegung und Verteidigung">
-      <div class="dock-top-bar">
-        <button id="btn-audio" class="mini-btn" type="button" aria-label="Ton umschalten">TON</button>
-        <span id="gamepad-badge" class="gp-badge" title="Bluetooth-Gamepad Status">PAD</span>
+      <div class="dock-header">
+        <div class="dock-top-bar">
+          <button id="btn-audio" class="mini-btn" type="button" aria-label="Ton umschalten">TON</button>
+          <span id="gamepad-badge" class="gp-badge" title="Bluetooth-Gamepad Status">PAD</span>
+        </div>
+        <button id="btn-audio-unlock" class="audio-unlock-pill" type="button">TIPPEN FÜR TON</button>
       </div>
 
       <div class="pad-group pad-defense">
@@ -49,7 +52,6 @@
 
     <!-- Mittlere Spielfläche: Gestochen scharfes 256x240 Pixel-Canvas (4x auf iPad Pro 13") -->
     <main id="stage-wrap" class="stage-wrap">
-      <button id="btn-audio-unlock" class="audio-unlock-pill" type="button">TIPPEN FÜR 8-BIT-TON (STUMM AUS)</button>
       <canvas id="game-canvas" width="256" height="240" aria-label="Klassenkampf Boxring"></canvas>
 
       <!-- Ergebnis-Schnellbuttons am unteren Rand des Result-Screens -->

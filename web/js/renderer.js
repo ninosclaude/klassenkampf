@@ -22,6 +22,7 @@ export const TITLE_CARD_RECTS = OPPONENT_ORDER.map((id, i) => ({
 }));
 export const TITLE_MODE_RECT = { x: 46, y: 135, w: 164, h: 13 };
 export const TITLE_START_RECT = { x: 24, y: 152, w: 208, h: 16 };
+export const CORNER_BOOST_RECT = { x: 20, y: 174, w: 216, h: 16 };
 
 const C = {
   bgNight: '#0c1430',
@@ -243,9 +244,11 @@ export class RetroRenderer {
     }
 
     if (this.assets.images.title) {
-      const footerText = engine.tournamentMode
-        ? 'TURNIER: ALLE 4 GEGNER NACHEINANDER!'
-        : `KAMPF ${selIdx + 1}/4: MARX VS. ${selText.name}`;
+      const footerText = !uiState.isStandalone
+        ? TEXTS.title.pwaHint
+        : (engine.tournamentMode
+          ? 'TURNIER: ALLE 4 GEGNER NACHEINANDER!'
+          : `KAMPF ${selIdx + 1}/4: MARX VS. ${selText.name}`);
       drawPixelText(ctx, footerText, 128, 226, '#142048', { align: 'center', shadow: null });
     }
   }
@@ -310,21 +313,23 @@ export class RetroRenderer {
     drawWrappedPixelText(ctx, engine.cornerTip, 100, 62, 130, C.white, { lineHeight: 9 });
 
     // Status-Balken Erholung
-    outlinedRect(ctx, 20, 122, 216, 52, '#0c1224', C.hudBorder);
-    drawPixelText(ctx, `MARX KRAFT: ${Math.round((engine.player.hp / MAX_HP) * 100)}%   ♥ ${engine.player.hearts}`, 30, 129, '#60ff80');
-    drawPixelText(ctx, `${engine.opp.shortName}: ${Math.round((engine.opp.hp / engine.opp.maxHp) * 100)}%`, 30, 141, '#ff8070');
-    drawPixelText(ctx, `PUNKTE: ${engine.score}`, 30, 153, C.gold);
-    if (!engine.cornerBonusUsed) {
-      drawPixelText(ctx, TEXTS.corner.selectHint, 30, 164, '#90dcff');
-    }
+    outlinedRect(ctx, 20, 120, 216, 46, '#0c1224', C.hudBorder);
+    drawPixelText(ctx, `MARX KRAFT: ${Math.round((engine.player.hp / MAX_HP) * 100)}%   ♥ ${engine.player.hearts}`, 30, 127, '#60ff80');
+    drawPixelText(ctx, `${engine.opp.shortName}: ${Math.round((engine.opp.hp / engine.opp.maxHp) * 100)}%`, 30, 139, '#ff8070');
+    drawPixelText(ctx, `PUNKTE: ${engine.score}`, 30, 151, C.gold);
 
-    if (engine.callout) {
+    // Tippbarer Extra-Kraft-Schub-Button (funktioniert per Touch-Tap UND Gamepad-Select!)
+    if (!engine.cornerBonusUsed) {
+      const cb = CORNER_BOOST_RECT;
+      outlinedRect(ctx, cb.x, cb.y, cb.w, cb.h, '#123820', '#60ff80');
+      drawPixelText(ctx, TEXTS.corner.selectHint, 128, cb.y + 4, '#80ff98', { align: 'center', shadow: null });
+    } else if (engine.callout) {
       drawPixelText(ctx, engine.callout.text, 128, 179, engine.callout.color, { align: 'center', outline: true });
     }
 
     if (Math.floor(engine.tickCount / 22) % 2 === 0) {
-      outlinedRect(ctx, 16, 196, 224, 16, '#142438', '#60ff80');
-      drawPixelText(ctx, TEXTS.corner.continuePrompt, 128, 201, '#60ff80', { align: 'center' });
+      outlinedRect(ctx, 16, 200, 224, 16, '#142438', C.gold);
+      drawPixelText(ctx, TEXTS.corner.continuePrompt, 128, 205, C.gold, { align: 'center', shadow: null });
     }
   }
 
@@ -358,20 +363,12 @@ export class RetroRenderer {
     drawPixelText(ctx, `${TEXTS.result.stats.knockdowns}: ${engine.totalOppKDs}`, 110, 84, '#60ff80');
     drawPixelText(ctx, `${TEXTS.result.stats.starsUsed}: ${engine.starsUsed}`, 110, 98, '#90d8ff');
 
-    // Satirischer Abschlussspruch
-    outlinedRect(ctx, 16, 134, 224, 52, '#101828', won ? '#60ff80' : '#ff7070');
-    drawWrappedPixelText(ctx, res?.banner || '', 128, 140, 212, C.gold, { align: 'center', lineHeight: 8 });
-    drawWrappedPixelText(ctx, `"${res?.oppQuote || ''}"`, 128, 163, 212, '#d8e4f8', { align: 'center', lineHeight: 8 });
+    // Satirischer Abschlussspruch (lässt unten Platz für die DOM-Buttons -> kein Doppel-Button/Überlapp!)
+    outlinedRect(ctx, 16, 132, 224, 52, '#101828', won ? '#60ff80' : '#ff7070');
+    drawWrappedPixelText(ctx, res?.banner || '', 128, 138, 212, C.gold, { align: 'center', lineHeight: 8 });
+    drawWrappedPixelText(ctx, `"${res?.oppQuote || ''}"`, 128, 161, 212, '#d8e4f8', { align: 'center', lineHeight: 8 });
 
-    // Hinweis
-    if (Math.floor(engine.tickCount / 22) % 2 === 0) {
-      const promptTxt = (engine.tournamentMode && won && res?.nextOppId)
-        ? 'START / TIPPEN: NÄCHSTER GEGNER!'
-        : 'START: NOCHMAL • SELECT: GEGNERWAHL';
-      outlinedRect(ctx, 16, 194, 224, 15, C.apronRed, C.gold);
-      drawPixelText(ctx, promptTxt, 128, 198, C.white, { align: 'center', shadow: null });
-    }
-    drawPixelText(ctx, TEXTS.title.org, 128, 222, '#a8b8d0', { align: 'center' });
+    drawPixelText(ctx, TEXTS.title.org, 128, 194, '#a8b8d0', { align: 'center' });
   }
 
   // ---- KAMPF-SZENE ----
@@ -398,9 +395,9 @@ export class RetroRenderer {
       drawPixelText(ctx, engine.quoteBanner.text, 128, 46, C.white, { align: 'center' });
     }
 
-    // 7. Callout (KONTER!, STERN!, RUNDE 1, RING FREI!, etc.)
+    // 7. Callout (KONTER!, STERN!, RUNDE 1, K.O.!, ZEIT UM!) — hoch platziert, verdeckt niemals das Gesicht!
     if (engine.callout) {
-      const y = 66 - Math.min(8, Math.floor((engine.callout.maxTimer - engine.callout.timer) * 0.4));
+      const y = 52 - Math.min(4, Math.floor((engine.callout.maxTimer - engine.callout.timer) * 0.2));
       drawPixelText(ctx, engine.callout.text, 128, y, engine.callout.color, {
         scale: engine.callout.text.length <= 9 ? 2 : 1,
         align: 'center',
@@ -409,8 +406,11 @@ export class RetroRenderer {
       });
     }
 
-    // 8. 10-Count bei Knockdown
-    if (engine.phase === PHASE.KNOCKDOWN && engine.kd.count > 0 && !engine.kd.isTko) {
+    // 8. 10-Count bei Knockdown (bleibt auch bei "10" im FINISH_HOLD 1,5 s sichtbar!)
+    const showCount =
+      (engine.phase === PHASE.KNOCKDOWN && engine.kd.count > 0 && !engine.kd.isTko) ||
+      (engine.phase === PHASE.FINISH_HOLD && engine.kd.count >= 10 && engine.pendingFinish?.method === 'ko');
+    if (showCount) {
       drawPixelText(ctx, String(engine.kd.count), 128, 108, C.gold, {
         scale: 3,
         align: 'center',
@@ -418,8 +418,7 @@ export class RetroRenderer {
         shadow: '#000000',
       });
 
-      if (engine.kd.who === 'player') {
-        // Aufsteh-Balken für Marx
+      if (engine.phase === PHASE.KNOCKDOWN && engine.kd.who === 'player') {
         outlinedRect(ctx, 48, 150, 160, 10, '#101018', C.white);
         rect(ctx, 48, 150, Math.round(1.6 * Math.min(100, engine.player.riseProgress)), 10, '#50ff70');
         if (Math.floor(engine.tickCount / 10) % 2 === 0) {
@@ -442,7 +441,7 @@ export class RetroRenderer {
     const bulbColors = ['#ff3838', '#ffe040', '#40e860', '#48b8ff'];
     const phase = Math.floor(engine.tickCount / 24);
     for (let bx = 8; bx < LOGICAL_W; bx += 16) {
-      const col = bulbColors[((bx / 16) + phase) % bulbColors.length];
+      const col = bulbColors[(Math.floor(bx / 16) + phase) % bulbColors.length];
       rect(ctx, bx, 40, 2, 2, col);
     }
 
@@ -1030,7 +1029,7 @@ export class RetroRenderer {
     const cols = ['#ff3838', '#ffe040', '#40e860', '#48b8ff'];
     const shift = Math.floor(tick / 18);
     for (let x = 6; x < LOGICAL_W; x += 14) {
-      const c = cols[((x / 14) + shift) % cols.length];
+      const c = cols[(Math.floor(x / 14) + shift) % cols.length];
       rect(ctx, x, 4, 4, 4, c);
       rect(ctx, x, LOGICAL_H - 8, 4, 4, c);
     }
