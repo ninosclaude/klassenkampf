@@ -6,7 +6,7 @@
 // - Finish-Hold (~1,5 s) für "10" / "K.O.!" / "T.K.O.!" / "ZEIT UM!" vor RESULT.
 // - Pause pausiert auch die Musik und schließt per Escape/Select/Start.
 
-import { TEXTS } from './texts.js';
+import { TEXTS, pickFromBag } from './texts.js';
 import { OPPONENT_ORDER, getOpponentConfig, getNextOpponentId } from './opponents.js';
 
 export const TICK_HZ = 60;
@@ -141,9 +141,12 @@ export class BoxingEngine {
     this.roundOppKDs = 0;
     this.callout = null;
     this.quoteBanner = null;
+    this.idleBanterTimer = 160;
+    this.currentIntroQuote = pickFromBag(`${oppText.id}.intro`, oppText.introQuotes);
     this.result = null;
     this.pendingFinish = null;
     this.cornerTip = '';
+    this.cornerQuip = '';
     this.cornerBonusUsed = false;
 
     this.player = {
@@ -709,6 +712,7 @@ export class BoxingEngine {
       this._triggerFlash('#ffe040', 5);
       this._spawnSparks(128, 102, 14, '#ffe040', true);
       this.audio?.playHitSuper();
+      this._setQuote(pickFromBag('marx.super', TEXTS.marxQuips.superPunch), 95);
 
       if (o.hp <= 0) {
         this._startKnockdown('opp');
@@ -822,6 +826,7 @@ export class BoxingEngine {
       this._triggerShake(7, 3);
       this._spawnSparks(x, y, 10, '#ffe040', true);
       this.audio?.playStarGet();
+      this._setQuote(pickFromBag('marx.counter', TEXTS.marxQuips.counter), 85);
     } else if (isCounter) {
       this._setCallout(TEXTS.calls.counter, '#50ff70', 40);
       this.hitstop = 5;
@@ -903,6 +908,16 @@ export class BoxingEngine {
         o.guardZone = o.guardZone === 'high' ? 'low' : 'high';
         const span = cfg.guard.switchMax - cfg.guard.switchMin;
         o.guardSwitchTimer = cfg.guard.switchMin + Math.floor(Math.random() * Math.max(1, span));
+      }
+
+      // Ruhiger Idle-Moment: rein kosmetische Spruch-Rotation (beeinflusst aiCooldown/Timing NICHT!)
+      if (!this.quoteBanner) {
+        this.idleBanterTimer--;
+        if (this.idleBanterTimer <= 0 && o.aiCooldown > 14) {
+          const oppText = this.getCurrentOpponentText();
+          this._setQuote(pickFromBag(`${oppText.id}.taunt`, oppText.tauntQuotes), 100);
+          this.idleBanterTimer = 210 + Math.floor(Math.random() * 110);
+        }
       }
 
       o.aiCooldown--;
@@ -997,8 +1012,7 @@ export class BoxingEngine {
     if (Math.random() < cfg.ai.tauntChance && !this.quoteBanner) {
       o.state = OPP_STATE.TAUNT;
       o.stateTimer = 46;
-      const quotes = oppText.tauntQuotes;
-      this._setQuote(quotes[Math.floor(Math.random() * quotes.length)], 95);
+      this._setQuote(pickFromBag(`${oppText.id}.taunt`, oppText.tauntQuotes), 95);
       this.audio?.playTaunt();
       return;
     }
@@ -1026,6 +1040,8 @@ export class BoxingEngine {
     const speedBonus = (this.round - 1) * cfg.ai.speedPerRound;
     o.currentAttack = atk;
     o.comboQueue = [...followUpSeq];
+    // Sofort alle Sprüche ausblenden, sobald ein Telegraph startet -> 100% freie Lesbarkeit!
+    this.quoteBanner = null;
     o.state = OPP_STATE.TELEGRAPH;
     // Garantiert mindestens flashAt + 4 Frames damit Blitz & Ton immer rechtzeitig zünden!
     o.stateTimer = Math.max(atk.flashAt + 4, atk.telegraphBase - speedBonus);
@@ -1140,6 +1156,7 @@ export class BoxingEngine {
         done: false,
       };
       this._setCallout(isTko ? TEXTS.calls.tko : TEXTS.calls.knockdown, '#ffe040', 80);
+      this._setQuote(pickFromBag('marx.kdOpp', TEXTS.marxQuips.knockdownOpp), 115);
     } else {
       this.roundPlayerKDs++;
       this.totalPlayerKDs++;
@@ -1159,6 +1176,7 @@ export class BoxingEngine {
         done: false,
       };
       this._setCallout(isTko ? TEXTS.calls.tko : TEXTS.calls.knockdown, '#ff4040', 80);
+      this._setQuote(pickFromBag('marx.playerKd', TEXTS.marxQuips.playerKd), 115);
     }
   }
 
@@ -1253,8 +1271,7 @@ export class BoxingEngine {
         this.opp.hp = Math.round(this.opp.maxHp * (cfg.ai.riseHpRatios[idx] || 0.35));
         this.opp.state = OPP_STATE.KD_RISE;
         this.opp.stateTimer = 42;
-        const rq = oppText.riseQuotes;
-        this._setQuote(rq[(this.opp.kdCountTotal - 1) % rq.length], 95);
+        this._setQuote(pickFromBag(`${oppText.id}.rise`, oppText.riseQuotes), 95);
         this._setCallout(TEXTS.calls.up, '#ffe040', 35);
         return;
       }
@@ -1293,14 +1310,13 @@ export class BoxingEngine {
     this.audio?.setMusic('corner');
 
     const oppText = this.getCurrentOpponentText();
+    this.cornerQuip = pickFromBag('corner.engels', TEXTS.corner.engelsQuips);
     if (this.player.hearts <= 3) {
       this.cornerTip = TEXTS.corner.genericLowStamina;
     } else if (this.round === 1) {
-      const r1 = oppText.coachTips.round1;
-      this.cornerTip = r1[Math.floor(Math.random() * r1.length)];
+      this.cornerTip = pickFromBag(`${oppText.id}.tip1`, oppText.coachTips.round1);
     } else {
-      const r2 = oppText.coachTips.round2;
-      this.cornerTip = r2[Math.floor(Math.random() * r2.length)];
+      this.cornerTip = pickFromBag(`${oppText.id}.tip2`, oppText.coachTips.round2);
     }
 
     this.player.hp = Math.min(MAX_HP, this.player.hp + 20);
@@ -1336,16 +1352,19 @@ export class BoxingEngine {
       this.audio?.playDefeat();
     }
 
-    const loseBanners = TEXTS.result.loseBanners;
     this.result = {
       playerWon,
       method,
       nextOppId,
       isTournamentChampion,
       banner: isTournamentChampion
-        ? TEXTS.result.tournamentWinBanner
-        : (playerWon ? oppText.winBanner : loseBanners[Math.floor(Math.random() * loseBanners.length)]),
-      oppQuote: playerWon ? oppText.lossQuote : oppText.winQuote,
+        ? pickFromBag('result.tourneyWin', TEXTS.result.tournamentWinBanners)
+        : (playerWon
+          ? pickFromBag(`${oppText.id}.winBanner`, oppText.winBanners)
+          : pickFromBag('result.loseBanner', TEXTS.result.loseBanners)),
+      oppQuote: playerWon
+        ? pickFromBag(`${oppText.id}.lossQuote`, oppText.lossQuotes)
+        : pickFromBag(`${oppText.id}.winQuote`, oppText.winQuotes),
     };
   }
 

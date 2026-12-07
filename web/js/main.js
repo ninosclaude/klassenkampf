@@ -279,6 +279,7 @@ async function boot() {
     engine.startNewMatch(previewOpp || null);
     engine.phase = PHASE.BETWEEN_ROUNDS;
     engine.cornerTip = engine.getCurrentOpponentText().coachTips.round1[0];
+    engine.cornerQuip = TEXTS.corner.engelsQuips[0];
   } else if (previewMode === 'win') {
     engine.startNewMatch(previewOpp || null);
     engine.score = 12450;

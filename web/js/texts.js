@@ -1,7 +1,39 @@
 // Alle deutschen Spieltexte für "Klassenkampf — Weihnachtsedition"
 // Geschrieben von dev.build (Gemini 4 Neon).
-// Ton: augenzwinkernd, weihnachtlich, links-satirisch gegen fiktive Kapitalisten-Karikaturen.
-// Keine realen Politiker, keine fremden Parteien/Konzerne, keine verbotenen Symbole.
+// Ton: augenzwinkernd, weihnachtlich, links-satirisch gegen 4 fiktive Kapitalisten-Karikaturen,
+// mit Marx-/Engels-Wortspielen & Unterschleißheim-/Lohhof-Flair.
+// Keine realen Politiker/Personen, keine realen Firmen/Läden, keine fremden Parteien, keine verbotenen Symbole.
+
+// Shuffle-Bag: rotiert alle Sprüche einer Kategorie ohne direkte Wiederholung
+const _bags = new Map();
+const _lastPicked = new Map();
+
+export function pickFromBag(bagKey, list) {
+  if (!Array.isArray(list) || list.length === 0) return '';
+  if (list.length === 1) return list[0];
+
+  let bag = _bags.get(bagKey);
+  if (!bag || bag.length === 0) {
+    bag = [...list];
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    const last = _lastPicked.get(bagKey);
+    if (last && bag[bag.length - 1] === last && bag.length > 1) {
+      [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+    }
+    _bags.set(bagKey, bag);
+  }
+  const picked = bag.pop();
+  _lastPicked.set(bagKey, picked);
+  return picked;
+}
+
+export function resetTextBags() {
+  _bags.clear();
+  _lastPicked.clear();
+}
 
 export const TEXTS = {
   title: {
@@ -26,6 +58,41 @@ export const TEXTS = {
     playerRecord: '1848-0 (UNBESIEGT)',
   },
 
+  // Schlagfertige Marx-Reaktionen im Kampf (nur in ruhigen Momenten eingeblendet!)
+  marxQuips: {
+    counter: [
+      'MARX: KLASSENBEWUSST GEKONTERT!',
+      'MARX: THESE, ANTITHESE - KINNHAKEN!',
+      'MARX: DIALEKTIK DIREKT AUFS KINN!',
+      'MARX: SO SCHMECKT DER MEHRWERT!',
+      'MARX: EIN GESPENST GEHT UM - LINKS!',
+      'MARX: ANTRAG AUF AUSZEIT ABGELEHNT!',
+    ],
+    superPunch: [
+      'MARX: DAS KAPITAL, BAND 4 - BÄM!',
+      'MARX: PRODUKTIONSMITTEL RECHTE FAUST!',
+      'MARX: UMVERTEILUNG PER UPPERCUT!',
+      'MARX: PROLETARIER, JETZT KRACHT ES!',
+      'MARX: MEHRWERT? HIER IST MEHR-WUMMS!',
+      'MARX: GRÜSSE AUS UNTERSCHLEISSHEIM!',
+    ],
+    knockdownOpp: [
+      'MARX: DIE BASIS STEHT, DU LIEGST!',
+      'MARX: JETZT ZÄHL MAL DEINE RENDITE!',
+      'MARX: ZEIT FÜR EINE SYSTEMFRAGE!',
+      'MARX: UND DAS VOR DEM GLÜHWEIN!',
+      'MARX: LOHHOF APPLAUDIERT IM TAKT!',
+      'MARX: ENTEIGNET VON DER SCHWERKRAFT!',
+    ],
+    playerKd: [
+      'MARX: KURZE KRISE - ICH STEH AUF!',
+      'MARX: DIALEKTIK HEISST WIEDER HOCH!',
+      'MARX: DER BART BREMST DEN FALL!',
+      'MARX: NOCH NICHT MAL WARMGEBOXT!',
+      'MARX: S-BAHN HAT MEHR VERSPÄTUNG!',
+    ],
+  },
+
   opponents: {
     mietHai: {
       id: 'miet-hai',
@@ -34,18 +101,44 @@ export const TEXTS = {
       title: 'KÖNIG DER INDEX-KALTMIETE',
       weight: '120% NEBENKOSTEN',
       record: '14-0 (EIGENBED.)',
-      introQuote: 'KALTMIETE RAUF, HEIZUNG RUNTER - FROHES FEST!',
+      introQuotes: [
+        'KALTMIETE RAUF, HEIZUNG RUNTER - FROHES FEST!',
+        'DEIN RING HAT KEIN FENSTER? MACHT 1800 KALT!',
+        'BESENREINE ÜBERGABE - ICH FEG DICH RAUS!',
+        'SCHÖNER BART! KOSTET ABER HAUSTIERZUSCHLAG!',
+        'LAGE LOHHOF-NAH? DA VERDOPPLE ICH DIE KAUTION!',
+      ],
       tauntQuotes: [
         'STAFFELMIETE MACHT MÜDE, GENOSSE!',
         'SCHLÜSSEL? NUR GEGEN DREI KALTMIETEN!',
         'WEIHNACHTSGELD GEHT IN DIE RÜCKLAGE!',
+        'DIE RINGSEILE? LUXUSSANIERUNG +40%!',
+        'KEINE HEIZUNG? BOX DICH HALT WARM!',
+        'SCHUFA-AUSKUNFT VOR DEM ERSTEN JAB!',
+        'DEIN ECKEN-HOCKER KOSTET STELLPLATZ!',
+        'EIGENBEDARF FÜR MEINEN GOLDHAMSTER!',
+        'RINGBODEN? ZÄHLT ALS MÖBLIERTES LOFT!',
+        'MÜNCHNER NORDEN? 25 EURO PRO PIXEL!',
       ],
       riseQuotes: [
         'UFF... MEINE MAKLER-PROVISION!',
         'DAS GIBT EINE MIETERHÖHUNG!',
+        'KAUTION WIRD HIERMIT EINBEHALTEN!',
+        'ICH MELDE SOFORT EIGENBEDARF AN!',
+        'ABNUTZUNG ÜBER NORMALMASS - ZAHL!',
       ],
-      winQuote: 'EIGENBEDARF ANGEMELDET! SCHÖNEN ABEND NOCH!',
-      lossQuote: 'NEIN! DER MIETDECKEL... ER HÄLT!',
+      winQuotes: [
+        'EIGENBEDARF ANGEMELDET! SCHÖNEN ABEND NOCH!',
+        'KÜNDIGUNG ZUM 24.12. - FRÖHLICHEN UMZUG!',
+        'DIE KAUTION BEHALTE ICH FÜR SCHRAMMEN!',
+        'MEINE INDEXMIETE BLEIBT UNBESIEGT!',
+      ],
+      lossQuotes: [
+        'NEIN! DER MIETDECKEL... ER HÄLT!',
+        'MEINE NEBENKOSTENABRECHNUNG... GEPLATZT!',
+        'HILFE! ICH MUSS SELBST DIE HEIZUNG ENTLÜFTEN!',
+        'OH NEIN - BEZAHLBARER WOHNRAUM IN LOHHOF!',
+      ],
       coachTips: {
         round1: [
           'BRILLE KURZ HOCH (ARM KAUM WEG) = JAB! AUSWEICHEN UND KOPF-KONTER!',
@@ -56,7 +149,12 @@ export const TEXTS = {
           'KONTER BRINGEN STERNE - DANN START FÜR DEN SOLIDAR-SCHLAG!',
         ],
       },
-      winBanner: 'MIETDECKEL DURCHGESETZT! DIE KAUTION IST GERETTET!',
+      winBanners: [
+        'MIETDECKEL DURCHGESETZT! DIE KAUTION IST GERETTET!',
+        'KALTMIETE GEKÜHLT! WARME STUBE IN UNTERSCHLEISSHEIM!',
+        'EIGENBEDARF ABGEWIESEN! SOLIDARITÄT WOHNT HIER!',
+        'NEBENKOSTEN HALBIERT! FROHES FEST FÜR ALLE MIETER!',
+      ],
     },
 
     bonusBot: {
@@ -66,18 +164,44 @@ export const TEXTS = {
       title: 'RECHEN-MANAGER V9.9',
       weight: '999% RENDITE-LOGIK',
       record: '42-0 (ALGORITHMUS)',
-      introQuote: 'BERECHNE WEIHNACHTSBONUS... FÜR DICH: NULL EURO!',
+      introQuotes: [
+        'BERECHNE WEIHNACHTSBONUS... FÜR DICH: NULL EURO!',
+        'BEEP! DEIN FEIERABEND WURDE WEGRATIONALISIERT!',
+        'UPDATE 24.12.: KEKS-BUDGET AUF OBSTKORB GEKÜRZT!',
+        'SCANNE BART... UNPRODUKTIVE WOLLMASSE ENTDECKT!',
+        'S-BAHN FÄLLT AUS? SUPER, MEHR ZEIT IM BÜRO!',
+      ],
       tauntQuotes: [
-        'EFFIZIENZ-CHECK: DEINE PAUSE WIRD GESTRICHEN!',
-        'BEEP BOOP! MEHR ÜBERSTUNDEN, WENIGER KEKSE!',
-        'DIVIDENDE STEIGT! DEIN LOHN BLEIBT KONSTANT!',
+        'EFFIZIENZ-CHECK: PAUSE GESTRICHEN!',
+        'BEEP BOOP! MEHR ARBEIT, WENIGER KEKSE!',
+        'DIVIDENDE STEIGT! DEIN LOHN BLEIBT!',
+        'ICH ZAHLE IN EXPOSURES UND APPLAUS!',
+        'WEIHNACHTSFEIER? BITTE AUSSTEMPELN!',
+        'BEEP! ÜBERSTUNDEN SIND ABGEGOLTEN!',
+        'FEHLER: WORK-LIFE-BALANCE UNBEKANNT!',
+        'OBSTKORB LEER! BONUS GEHT AN MICH!',
+        'DEIN LINKER JAB IST NICHT SKALIERBAR!',
+        'SYNC-MEETING AM HEILIGABEND UM 23 UHR!',
       ],
       riseQuotes: [
-        'NEUSTART! BONUS-AUSZAHLUNG AKTIVIERT!',
-        'FEHLER 404: SOLIDARITÄT NICHT GEFUNDEN!',
+        'NEUSTART! BONUS-MODUS AKTIVIERT!',
+        'FEHLER 404: SOLIDARITÄT UNBEKANNT!',
+        'NOT-PATCH: STREICHE URLAUBSGELD!',
+        'SYSTEM-REBOOT! MEHR ÜBERSTUNDEN!',
+        'BACKUP GELADEN! LOHN BLEIBT FLACH!',
       ],
-      winQuote: 'OPTIMIERUNG FERTIG! FEIERABEND GESTRICHEN!',
-      lossQuote: 'KURZSCHLUSS... DER BETRIEBSRAT HAT GEWONNEN!',
+      winQuotes: [
+        'OPTIMIERUNG FERTIG! FEIERABEND GESTRICHEN!',
+        'BEEP! DEIN WEIHNACHTSGELD GEHT IN DIE CLOUD!',
+        'KPI ERREICHT! MORGEN FRÜHSCHICHT UM FÜNF!',
+        'DER ALGORITHMUS KENNT KEINE BESCHERUNG!',
+      ],
+      lossQuotes: [
+        'KURZSCHLUSS... DER BETRIEBSRAT HAT GEWONNEN!',
+        'BLUESCREEN! TARIFVERTRAG ÜBERSCHREIBT KERNEL!',
+        'BEEP... MEINE EXCEL-TABELLE... BRENNT!',
+        'SYSTEM-STOPP: ZU VIEL KLASSENBEWUSSTSEIN!',
+      ],
       coachTips: {
         round1: [
           'VISIER € € + PIEPEN = BONUS-KOMBI! ERST BLOCKEN, DANN AUSWEICHEN!',
@@ -88,7 +212,12 @@ export const TEXTS = {
           'NACH SEINER DREIFACH-KOMBI IST ER ÜBERHITZT - FEUER FREI!',
         ],
       },
-      winBanner: 'ALGORITHMUS GEKNACKT! WEIHNACHTSGELD FÜR ALLE!',
+      winBanners: [
+        'ALGORITHMUS GEKNACKT! WEIHNACHTSGELD FÜR ALLE!',
+        'BETRIEBSRAT GEGRÜNDET! OBSTKORB PLUS TARIFLOHN!',
+        'BONUS-BOT ABGESTÖPSELT! FEIERABEND IN UNTERSCHLEISSHEIM!',
+        'MEHRWERT ZURÜCKGEHOLT! DER KERNEL FEIERT MIT!',
+      ],
     },
 
     baronMonopol: {
@@ -98,18 +227,44 @@ export const TEXTS = {
       title: 'ERBE VON ALLEM & NICHTS',
       weight: '300 TONNEN GOLD',
       record: '88-0 (GEERBT)',
-      introQuote: 'MEIN URGROSSVATER HAT DIESEN RING SCHON GEERBT!',
+      introQuotes: [
+        'MEIN URGROSSVATER HAT DIESEN RING SCHON GEERBT!',
+        'ICH HABE MIR MEIN ERBE HART ANGEBOREN!',
+        'STEUERN? DAS IST DOCH WAS FÜR DIE KUNDEN!',
+        'EIN RING FÜR ALLE? NEIN, DER GEHÖRT MIR!',
+        'PARDON, ICH BOXE NUR GEGEN DIE UNTERE HÄLFTE!',
+      ],
       tauntQuotes: [
-        'EIGENLEISTUNG? ICH HABE SEHR HART GEERBT!',
-        'SCHÄRPE GERADE, STEUERN SCHIEF - FROHES FEST!',
-        'ARBEIT LOHNT SICH - VOR ALLEM FÜR MICH!',
+        'EIGENLEISTUNG? ICH HABE HART GEERBT!',
+        'SCHÄRPE GERADE, STEUERN SCHIEF!',
+        'ARBEIT LOHNT - VOR ALLEM FÜR MICH!',
+        'TRICKLE-DOWN? HIER TROPFTS GLEICH!',
+        'MEINE INSEL KENNT KEIN FINANZAMT!',
+        'DIESER SCHLAG KOMMT AUS DER STIFTUNG!',
+        'BESITZ VERPFLICHTET - ZUM KASSIEREN!',
+        'ZINSESZINS SCHLÄGT DEINE DECKUNG!',
+        'S-BAHN? ICH FLIEGE ÜBER LOHHOF!',
+        'DEIN GLÜHWEIN? MEINE LIZENZGEBÜHR!',
       ],
       riseQuotes: [
         'SKANDAL! MEINE PERÜCKE SITZT SCHIEF!',
         'MEIN NOTAR WIRD DAVON HÖREN!',
+        'SOFORT EINE BESCHWERDE BEIM GRAFEN!',
+        'UNERHÖRT! MEINE SCHÄRPE HAT FALTEN!',
+        'DAS ZIEHE ICH VON DER STIFTUNG AB!',
       ],
-      winQuote: 'DIE RENDITE SIEGT! CHAMPAGNER FÜR DIE LOGE!',
-      lossQuote: 'MEIN MONOPOL... ZERSCHLAGEN! OH SCHRECK!',
+      winQuotes: [
+        'DIE RENDITE SIEGT! CHAMPAGNER FÜR DIE LOGE!',
+        'MEIN MONOPOL BLEIBT FAMILIENBESITZ!',
+        'SCHÖNE BESCHERUNG - ALLES MEINS!',
+        'HART GEERBT, LEICHT GEWONNEN!',
+      ],
+      lossQuotes: [
+        'MEIN MONOPOL... ZERSCHLAGEN! OH SCHRECK!',
+        'NEIN! DIE VERMÖGENSSTEUER KOMMT ZURÜCK!',
+        'MEINE PERÜCKE! MEINE STEUEROASE! WEG!',
+        'HILFE, ICH MUSS SELBST EIN TICKET ZIEHEN!',
+      ],
       coachTips: {
         round1: [
           'AUGEN WEIT + GOLD-BLITZ = ERBSCHAFTSWELLE! UNBEDINGT DUCKEN!',
@@ -120,7 +275,12 @@ export const TEXTS = {
           'SEIN HAKEN IST LANGSAM - DUCKEN UND DANN KOMBO SETZEN!',
         ],
       },
-      winBanner: 'MONOPOL ZERSCHLAGEN! VERMÖGENSSTEUER SITZT!',
+      winBanners: [
+        'MONOPOL ZERSCHLAGEN! VERMÖGENSSTEUER SITZT!',
+        'ERBSCHAFTSWELLE ABGEDUCKT! GERECHTES FEST!',
+        'STEUERSCHLUPFLOCH GESTOPFT! CHAMPAGNER FÜR DIE BASIS!',
+        'DIE SCHÄRPE FÄLLT! GEMEINWOHL SCHLÄGT RENDITE!',
+      ],
     },
 
     blechBaron: {
@@ -130,18 +290,44 @@ export const TEXTS = {
       title: 'RITTER DER SPARPOLITIK',
       weight: 'SCHWERMETALL-PRIVILEG',
       record: '100-0 (GEPANZERT)',
-      introQuote: 'SCHULDENBREMSE AN! HIER KOMMT KEIN ANTRAG DURCH!',
+      introQuotes: [
+        'SCHULDENBREMSE AN! HIER KOMMT KEIN ANTRAG DURCH!',
+        'MEIN BLECHHELM IST GEGEN JEDE VERNUNFT GEHÄRTET!',
+        'KEIN GELD FÜR KITAS, ABER VIEL BLECH FÜR MICH!',
+        'GÜRTEL ENGER SCHNALLEN - ICH TRAGE RÜSTUNG!',
+        'SPART EUCH DIE SCHLÄGE - ICH SPARE AN EUCH!',
+      ],
       tauntQuotes: [
-        'MEIN BLECHHELM HÄLT JEDE FORDERUNG AUS!',
+        'MEIN BLECHHELM HÄLT JEDEN ANTRAG AUS!',
         'SOZIALSTAAT? KLINGT NACH ROST!',
         'KEIN GLÜHWEIN OHNE GEGENFINANZIERUNG!',
+        'SCHWARZE NULL STEHT - DU BALD NICHT!',
+        'MEHR RÜSTUNG, WENIGER WEIHNACHTSKITSCH!',
+        'KÜRZUNG! DEINE HERZEN SIND ZU TEUER!',
+        'INVESTITIONEN? NUR IN MEIN VISIER!',
+        'ICH BLEIBE EISERN - AUCH BEI MINUS 5!',
+        'SPARPAKET LINKS, SPARPAKET RECHTS!',
+        'KEIN CENT FÜR SCHNEEBALLSCHLACHTEN!',
       ],
       riseQuotes: [
         'NUR EINE DELLE! DIE RÜSTUNG HÄLT!',
-        'NOTVERORDNUNG AKTIV! JETZT WIRD ES EISERN!',
+        'NOTVERORDNUNG! JETZT WIRD ES EISERN!',
+        'HAUSHALTSSPERRUNG! ICH STEHE WIEDER!',
+        'BLECH ROSTET NICHT - ES KONTERT!',
+        'SCHULDENBREMSE AUF STUFE ZWEI!',
       ],
-      winQuote: 'DIE FESTUNG STEHT! SPARSAMES WEIHNACHTSFEST!',
-      lossQuote: 'MEIN HELM... ZERBEULT! DIE SOLIDARITÄT SIEGT!',
+      winQuotes: [
+        'DIE FESTUNG STEHT! SPARSAMES WEIHNACHTSFEST!',
+        'KEINE BESCHERUNG - HAUSHALT AUSGEGLICHEN!',
+        'DER BLECHHELM BLEIBT UNBEUGSAM!',
+        'SPARPOLITIK SIEGT - LICHTERKETTE AUS!',
+      ],
+      lossQuotes: [
+        'MEIN HELM... ZERBEULT! DIE SOLIDARITÄT SIEGT!',
+        'SCHULDENBREMSE GEBROCHEN! ÜBERALL GLÜHWEIN!',
+        'KLONK... ICH SEHE NUR NOCH ROTE STERNE!',
+        'RÜSTUNG FÄLLT! INVESTIERT IN DIE FEIER!',
+      ],
       coachTips: {
         round1: [
           'BLECHHELM BLOCKT KOPF! ERST KÖRPER TREFFEN ODER GOLD-SCHLITZ KONTERN!',
@@ -152,7 +338,12 @@ export const TEXTS = {
           'HEB STERNE AUF: DER SOLIDAR-SCHLAG DURCHSCHLÄGT JEDES BLECH!',
         ],
       },
-      winBanner: 'SCHULDENBREMSE GELÖST! DIE BLECH-RÜSTUNG FÄLLT!',
+      winBanners: [
+        'SCHULDENBREMSE GELÖST! DIE BLECH-RÜSTUNG FÄLLT!',
+        'BLECHHELM ZERBEULT! VOLLES BUDGET FÜR DIE FEIER!',
+        'EISERNER SPAR-BOSS ENTMACHTET! LICHTERKETTE AN!',
+        'KLONK! SOLIDARITÄT IST HÄRTER ALS STAHL!',
+      ],
     },
   },
 
@@ -191,12 +382,30 @@ export const TEXTS = {
     continuePrompt: 'TIPPEN ODER START FÜR NÄCHSTE RUNDE',
     selectHint: '+ EXTRA-KRAFT (TIPPEN / SELECT)',
     genericLowStamina: 'ACHTE AUF DEINE HERZEN, KARL! ERST AUSWEICHEN, DANN ZUSCHLAGEN!',
+    // Trockener Friedrich-Engels-Humor (einzeilig über der Coach-Box, max. 40 Zeichen!)
+    engelsQuips: [
+      'ENGELS: ICH ZAHL DIE ECKE, DU BOX!',
+      'ENGELS: SCHÖNE PRAXIS ZUR THEORIE!',
+      'ENGELS: ZIMTSTERN REIN, DECKUNG HOCH!',
+      'ENGELS: BAND 2 WAR KÜRZER ALS DER!',
+      'ENGELS: LOHHOF JUBELT SCHON LAUT!',
+      'ENGELS: KEIN KOPFZERBRECHEN - AUSWEICHEN!',
+      'ENGELS: MEHRWERT GIBTS PER KONTER!',
+      'ENGELS: GLÜHWEIN GIBTS ERST NACH K.O.!',
+      'ENGELS: DIE S1 WARTET - MACH SCHNELL!',
+      'ENGELS: BART SITZT, HAKEN AUCH!',
+    ],
   },
 
   result: {
     winTitle: 'SIEG FÜR KARL MARX!',
     tournamentWinTitle: 'TURNIER-GESAMTSIEG!',
-    tournamentWinBanner: 'ALLE 4 ABZOCKER BESIEGT! FROHE WEIHNACHTEN IN UNTERSCHLEISSHEIM!',
+    tournamentWinBanners: [
+      'ALLE 4 ABZOCKER BESIEGT! FROHES FEST IN UNTERSCHLEISSHEIM!',
+      'VOLLER TRIUMPH! WEIHNACHTSFEIER DER BO GERETTET!',
+      'HISTORISCHER DURCHMARSCH! GLÜHWEIN FÜR ALLE GENOSSEN!',
+      'PRODUKTIONSMITTEL: BEIDE FÄUSTE! MEISTER VON LOHHOF!',
+    ],
     loseTitle: 'NIEDERLAGE...',
     methods: {
       ko: 'DURCH K.O.',
@@ -204,8 +413,12 @@ export const TEXTS = {
       decision: 'NACH PUNKTEN',
     },
     loseBanners: [
-      'AUFSTEHEN, KRONE RICHTEN, WEITERBOXEN!',
-      'NUR EINE KURZE PAUSE - ZEIT FÜR REVANCHE!',
+      'BART RICHTEN, HÄNDE HOCH, WEITERBOXEN!',
+      'DIE ERSTE RUNDE WAR NUR DIE THESE - REVANCHE!',
+      'HISTORISCH NOTWENDIGER RÜCKKAMPF!',
+      'KURZ GLÜHWEIN SIPPEN, DANN ZURÜCK IN DEN RING!',
+      'PROLETARIER ALLER LÄNDER, NOCHMAL DRÜCKEN!',
+      'AUFSTEHEN, KLASSENBEWUSSTSEIN SAMMELN, WEITER!',
     ],
     stats: {
       score: 'PUNKTE',

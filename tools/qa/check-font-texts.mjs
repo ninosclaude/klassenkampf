@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// Prüft (1) ob JEDES Zeichen in web/js/texts.js als Glyph in web/js/font.js existiert
-// und (2) ob alle Coach-Tipps, Intro-Zitate und Ergebnis-Banner sicher in ihre Canvas-Boxen passen.
+// Prüft:
+// 1. Jedes Zeichen in web/js/texts.js existiert als 5x7-Glyph in web/js/font.js.
+// 2. Alle Sprüche (Taunts, Rise, Marx-Reaktionen, Engels-Einzeiler, Coach-Tipps,
+//    Intro-/Ergebnis-Banner & Zitate) passen sicher in ihre Canvas-Boxen.
+// 3. Shuffle-Bag rotiert ohne Wiederholung im Zyklus und ohne direkte Doppelung am Rand.
 
 import assert from 'node:assert/strict';
 import { GLYPHS, wrapPixelText, measurePixelText } from '../../web/js/font.js';
-import { TEXTS } from '../../web/js/texts.js';
+import { TEXTS, pickFromBag, resetTextBags } from '../../web/js/texts.js';
 
 function collectStrings(obj, prefix = '') {
   const out = [];
@@ -25,6 +28,7 @@ function collectStrings(obj, prefix = '') {
 const allStrings = collectStrings(TEXTS);
 const missing = [];
 for (const { path, value } of allStrings) {
+  assert.ok(!value.toUpperCase().includes('KRONE RICHTEN'), `Unerwünschte Phrase gefunden in ${path}`);
   const upper = value.toUpperCase();
   for (const ch of upper) {
     if (!(ch in GLYPHS)) {
@@ -38,13 +42,24 @@ assert.equal(
   `Fehlende Font-Glyphen gefunden:\n${missing.map((m) => `  ${m.path}: '${m.ch}' (U+${m.code}) in "${m.value}"`).join('\n')}`
 );
 
-// Box-Grenzen aus web/js/renderer.js:
-// - Coach-Box: y=44..108, Text ab y=62, maxWidth=130, lineHeight=9 -> max 5 Zeilen (62 + 4*9 + 7 = 105 <= 107)
-// - Intro-Zitat: y=158..198, Text ab y=176, maxWidth=212, lineHeight=9 -> max 2 Zeilen (176 + 9 + 7 = 192 <= 197)
-// - Ergebnis-Banner & Zitat: maxWidth=212, lineHeight=8 -> max 2 Zeilen jeweils
-// - Spott-/Aufsteh-Banner: maxWidth=224 einzeilig
 const overflows = [];
+
+// Einzeilige Fight-Quote-Strip-Grenze: 244 px Box -> max 238 px Textbreite (<= 39 Zeichen)
+const checkSingleLine = (label, text, maxPx) => {
+  const w = measurePixelText(text, 1);
+  if (w > maxPx) overflows.push(`${label}: ${w}px > ${maxPx}px -> "${text}"`);
+};
+
+for (const [cat, list] of Object.entries(TEXTS.marxQuips)) {
+  list.forEach((q, i) => checkSingleLine(`marxQuips.${cat}[${i}]`, q, 238));
+}
+
+TEXTS.corner.engelsQuips.forEach((q, i) => checkSingleLine(`corner.engelsQuips[${i}]`, q, 246));
+
 for (const [key, opp] of Object.entries(TEXTS.opponents)) {
+  opp.tauntQuotes.forEach((q, i) => checkSingleLine(`opponents.${key}.tauntQuotes[${i}]`, q, 238));
+  opp.riseQuotes.forEach((q, i) => checkSingleLine(`opponents.${key}.riseQuotes[${i}]`, q, 238));
+
   for (const rKey of ['round1', 'round2']) {
     opp.coachTips[rKey].forEach((tip, i) => {
       const lines = wrapPixelText(tip, 130, 1);
@@ -53,34 +68,57 @@ for (const [key, opp] of Object.entries(TEXTS.opponents)) {
       }
     });
   }
-  const introLines = wrapPixelText(`"${opp.introQuote}"`, 212, 1);
-  if (introLines.length > 2) {
-    overflows.push(`opponents.${key}.introQuote: ${introLines.length} Zeilen (max 2)`);
-  }
-  const winLines = wrapPixelText(opp.winBanner, 212, 1);
-  if (winLines.length > 2) {
-    overflows.push(`opponents.${key}.winBanner: ${winLines.length} Zeilen (max 2)`);
-  }
-  const lossQLines = wrapPixelText(`"${opp.lossQuote}"`, 212, 1);
-  if (lossQLines.length > 2) {
-    overflows.push(`opponents.${key}.lossQuote: ${lossQLines.length} Zeilen (max 2)`);
-  }
-  const winQLines = wrapPixelText(`"${opp.winQuote}"`, 212, 1);
-  if (winQLines.length > 2) {
-    overflows.push(`opponents.${key}.winQuote: ${winQLines.length} Zeilen (max 2)`);
-  }
+
+  opp.introQuotes.forEach((q, i) => {
+    const lines = wrapPixelText(`"${q}"`, 212, 1);
+    if (lines.length > 2) overflows.push(`opponents.${key}.introQuotes[${i}]: ${lines.length} Zeilen (max 2)`);
+  });
+  opp.winBanners.forEach((q, i) => {
+    const lines = wrapPixelText(q, 212, 1);
+    if (lines.length > 2) overflows.push(`opponents.${key}.winBanners[${i}]: ${lines.length} Zeilen (max 2)`);
+  });
+  opp.lossQuotes.forEach((q, i) => {
+    const lines = wrapPixelText(`"${q}"`, 212, 1);
+    if (lines.length > 2) overflows.push(`opponents.${key}.lossQuotes[${i}]: ${lines.length} Zeilen (max 2)`);
+  });
+  opp.winQuotes.forEach((q, i) => {
+    const lines = wrapPixelText(`"${q}"`, 212, 1);
+    if (lines.length > 2) overflows.push(`opponents.${key}.winQuotes[${i}]: ${lines.length} Zeilen (max 2)`);
+  });
 }
 
-const genericLowLines = wrapPixelText(TEXTS.corner.genericLowStamina, 130, 1);
-if (genericLowLines.length > 5) {
-  overflows.push(`corner.genericLowStamina: ${genericLowLines.length} Zeilen (max 5)`);
+TEXTS.result.tournamentWinBanners.forEach((q, i) => {
+  const lines = wrapPixelText(q, 212, 1);
+  if (lines.length > 2) overflows.push(`result.tournamentWinBanners[${i}]: ${lines.length} Zeilen (max 2)`);
+});
+TEXTS.result.loseBanners.forEach((q, i) => {
+  const lines = wrapPixelText(q, 212, 1);
+  if (lines.length > 2) overflows.push(`result.loseBanners[${i}]: ${lines.length} Zeilen (max 2)`);
+});
+
+if (wrapPixelText(TEXTS.corner.genericLowStamina, 130, 1).length > 5) {
+  overflows.push('corner.genericLowStamina > 5 Zeilen');
 }
 
-// Einzeilige Titel-/Button-Texte prüfen (müssen <= 250 px passen)
 for (const k of ['prompt', 'audioHint', 'pwaHint', 'gamepadReady', 'chooseHint', 'modeSingle', 'modeTournament']) {
-  const w = measurePixelText(TEXTS.title[k], 1);
-  if (w > 246) overflows.push(`title.${k}: ${w}px > 246px`);
+  checkSingleLine(`title.${k}`, TEXTS.title[k], 246);
 }
 
 assert.equal(overflows.length, 0, `Text-Box-Überläufe gefunden:\n${overflows.join('\n')}`);
-console.log(`PASS: Alle ${allStrings.length} Texte haben 100% Font-Glyphen und passen sauber in alle Canvas-Boxen!`);
+
+// Shuffle-Bag-Test: keine Wiederholung im Zyklus, keine direkte Doppelung über Zyklus-Grenze
+resetTextBags();
+const sample = ['A', 'B', 'C', 'D', 'E'];
+let prev = null;
+for (let cycle = 0; cycle < 5; cycle++) {
+  const seen = new Set();
+  for (let i = 0; i < sample.length; i++) {
+    const item = pickFromBag('test.bag', sample);
+    assert.ok(!seen.has(item), `Doppelung innerhalb eines Shuffle-Bag-Zyklus: ${item}`);
+    assert.notEqual(item, prev, `Direkte Wiederholung an Zyklus-Grenze: ${item}`);
+    seen.add(item);
+    prev = item;
+  }
+}
+
+console.log(`PASS: Alle ${allStrings.length} Texte haben 100% Font-Glyphen, passen in alle Boxen & Shuffle-Bag rotiert sauber!`);

@@ -285,10 +285,10 @@ export class RetroRenderer {
 
     drawPixelText(ctx, 'VS', 128, 78, C.gold, { scale: 2, align: 'center', outline: true });
 
-    // Gegner-Spruch
+    // Gegner-Spruch (rotiert über Shuffle-Bag)
     outlinedRect(ctx, 14, 158, 228, 40, '#101828', C.hudBorder);
     drawPixelText(ctx, `${oppText.name} SAGT:`, 22, 164, C.gold);
-    drawWrappedPixelText(ctx, `"${oppText.introQuote}"`, 22, 176, 212, C.white, { lineHeight: 9 });
+    drawWrappedPixelText(ctx, `"${engine.currentIntroQuote || oppText.introQuotes[0]}"`, 22, 176, 212, C.white, { lineHeight: 9 });
 
     if (Math.floor(engine.tickCount / 22) % 2 === 0) {
       drawPixelText(ctx, TEXTS.title.prompt, 128, 214, '#70ff90', { align: 'center' });
@@ -299,8 +299,13 @@ export class RetroRenderer {
 
   _renderBetweenRounds(ctx, engine) {
     rect(ctx, 0, 0, LOGICAL_W, LOGICAL_H, '#101830');
-    outlinedRect(ctx, 18, 14, 220, 16, C.apronRed, C.gold);
-    drawPixelText(ctx, TEXTS.corner.header(engine.round), 128, 19, C.white, { align: 'center' });
+    outlinedRect(ctx, 18, 12, 220, 15, C.apronRed, C.gold);
+    drawPixelText(ctx, TEXTS.corner.header(engine.round), 128, 16, C.white, { align: 'center', shadow: null });
+
+    // Trockener Engels-Einzeiler im freien Band zwischen Header und Coach-Box
+    if (engine.cornerQuip) {
+      drawPixelText(ctx, engine.cornerQuip, 128, 33, '#90dcff', { align: 'center' });
+    }
 
     // Coach-Portrait links + Taktik-Box rechts
     outlinedRect(ctx, 20, 44, 64, 64, '#14301c', C.white);
@@ -389,10 +394,15 @@ export class RetroRenderer {
     // 5. Treffer-Funken / Sterne
     this._drawParticles(ctx, engine);
 
-    // 6. Spruch-Banner des Gegners (kurz unter dem HUD, verdeckt niemals die Hände)
-    if (engine.quoteBanner) {
-      outlinedRect(ctx, 14, 42, 228, 15, '#101424', C.gold);
-      drawPixelText(ctx, engine.quoteBanner.text, 128, 46, C.white, { align: 'center' });
+    // 6. Spruch-Banner NUR in ruhigen Momenten (NIE bei Telegraph/Strike) genau im oberen Band y=40..51
+    const canShowQuote =
+      engine.quoteBanner &&
+      engine.opp.state !== OPP_STATE.TELEGRAPH &&
+      engine.opp.state !== OPP_STATE.STRIKE;
+    if (canShowQuote) {
+      const isMarx = engine.quoteBanner.text.startsWith('MARX:');
+      outlinedRect(ctx, 6, 40, 244, 11, isMarx ? '#281018' : '#0c1430', isMarx ? '#ff6068' : C.gold);
+      drawPixelText(ctx, engine.quoteBanner.text, 128, 42, isMarx ? '#ffe898' : C.white, { align: 'center', shadow: null });
     }
 
     // 7. Callout (KONTER!, STERN!, RUNDE 1, K.O.!, ZEIT UM!) — hoch platziert, verdeckt niemals das Gesicht!
