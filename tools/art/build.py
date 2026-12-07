@@ -3,8 +3,8 @@
 Format (agreed with dev.build): PNG sheet + JSON
   {"image": "...png", "anchor": "bottom-center",
    "frames": {"id": {"x","y","w","h","ox":0,"oy":0}}}
-Every frame is padded so its bottom-center IS the anchor (feet line):
-draw at (anchorX - w/2, anchorY - h + 1)... i.e. bottom row of the frame = anchor row.
+Every frame is padded so its bottom row IS the feet line, centred; oy=1 makes dev's
+loader (drawY = anchorY - h + oy) put that row exactly on anchorY.
 """
 import json
 import os
@@ -30,7 +30,7 @@ def write_sheet(name, frames, note):
         'image': f'{name}.png',
         'anchor': 'bottom-center',
         'note': note,
-        'frames': {fid: dict(x=r[0], y=r[1], w=r[2], h=r[3], ox=0, oy=0)
+        'frames': {fid: dict(x=r[0], y=r[1], w=r[2], h=r[3], ox=0, oy=1)
                    for fid, r in sorted(rects.items())},
     }
     with open(os.path.join(OUT, f'{name}.json'), 'w') as f:
