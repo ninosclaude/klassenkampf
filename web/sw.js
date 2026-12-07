@@ -1,5 +1,5 @@
 // Klassenkampf — Weihnachtsedition Service Worker (Network-First + vollständiges Offline-Precaching aller Assets)
-const CACHE_NAME = 'klassenkampf-v3';
+const CACHE_NAME = 'klassenkampf-v4';
 const CORE_ASSETS = [
   './',
   './index.html',

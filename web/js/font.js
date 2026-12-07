@@ -1,7 +1,7 @@
 // Gestochen scharfer 5x7 8-Bit Bitmap-Font für Canvas 2D (256x240)
 // Unterstützt A-Z, 0-9, deutsche Umlaute Ä Ö Ü ß sowie Satzzeichen & Symbole.
 
-const GLYPHS = {
+export const GLYPHS = {
   'A': ['01110','10001','10001','11111','10001','10001','10001'],
   'B': ['11110','10001','10001','11110','10001','10001','11110'],
   'C': ['01110','10001','10000','10000','10000','10001','01110'],
@@ -61,6 +61,11 @@ const GLYPHS = {
   '&': ['01100','10010','10100','01000','10101','10010','01101'],
   '"': ['01010','01010','00000','00000','00000','00000','00000'],
   "'": ['00100','00100','00000','00000','00000','00000','00000'],
+  '€': ['00110','01001','11110','01000','11110','01001','00110'],
+  '◄': ['00010','00110','01110','11110','01110','00110','00010'],
+  '►': ['01000','01100','01110','01111','01110','01100','01000'],
+  '×': ['00000','10001','01010','00100','01010','10001','00000'],
+  '=': ['00000','00000','11111','00000','11111','00000','00000'],
 };
 
 export function measurePixelText(text, scale = 1) {
@@ -106,8 +111,7 @@ export function drawPixelText(ctx, text, x, y, color = '#ffffff', options = {}) 
   renderGlyphs(0, 0, color);
 }
 
-export function drawWrappedPixelText(ctx, text, x, y, maxWidth, color = '#ffffff', options = {}) {
-  const { scale = 1, lineHeight = 9 * scale, align = 'left', shadow = '#000000' } = options;
+export function wrapPixelText(text, maxWidth, scale = 1) {
   const words = String(text).split(' ');
   const lines = [];
   let current = '';
@@ -121,6 +125,12 @@ export function drawWrappedPixelText(ctx, text, x, y, maxWidth, color = '#ffffff
     }
   }
   if (current) lines.push(current);
+  return lines;
+}
+
+export function drawWrappedPixelText(ctx, text, x, y, maxWidth, color = '#ffffff', options = {}) {
+  const { scale = 1, lineHeight = 9 * scale, align = 'left', shadow = '#000000' } = options;
+  const lines = wrapPixelText(text, maxWidth, scale);
   lines.forEach((line, idx) => {
     drawPixelText(ctx, line, x, y + idx * lineHeight, color, { scale, align, shadow });
   });

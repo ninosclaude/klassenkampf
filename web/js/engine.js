@@ -15,7 +15,7 @@ export const MAX_HEARTS = 20;
 export const START_HEARTS = 15;
 export const MAX_STARS = 3;
 export const ROUND_SECONDS = 180;
-export const CLOCK_TICKS_PER_SEC = 30;
+export const CLOCK_TICKS_PER_SEC = 10; // NES-Tempo (~30s reine Kampfzeit/Runde -> typischer Sieg in Runde 2, max ~2,5 Min!)
 export const FINISH_HOLD_TICKS = 90; // 1,5 s sichtbar für 10 / K.O.! / T.K.O.! / ZEIT UM!
 
 export const PHASE = {
@@ -755,7 +755,8 @@ export class BoxingEngine {
       o.blockedStreak = 0;
       const dmg = p.punchTarget === 'head' ? 8 : 7;
       if (o.state === OPP_STATE.RECOVER) {
-        o.stunHitsLeft = o.currentAttack?.punishHits || 4;
+        // Off-by-one-Fix: 1. Treffer zählt bereits mit -> punishHits ist exakte Gesamtzahl!
+        o.stunHitsLeft = Math.max(0, (o.currentAttack?.punishHits || 4) - 1);
       } else {
         o.stunHitsLeft = Math.max(0, o.stunHitsLeft - 1);
       }
