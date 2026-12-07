@@ -13,7 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image  # noqa: E402
-import marx, miethai, scene, opponents, boxer  # noqa: E402
+import marx, miethai, scene, opponents, boxer, logo  # noqa: E402
 from px import anchored_frame, reanchor_floor, pack, FONT, FONT_CHARS, Layer  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'web', 'assets'))
@@ -67,6 +67,23 @@ def main():
         pj['frames'][k] = dict(x=i * 48, y=0, w=48, h=48)
     sheet.save(os.path.join(OUT, 'portraits.png'))
     json.dump(pj, open(os.path.join(OUT, 'portraits.json'), 'w'), indent=1)
+
+    # hosts' logo (pixel adaptation) for the game to draw
+    logo.logo_big().to_image().save(os.path.join(OUT, 'logo.png'))
+    logo.logo_small().to_image().save(os.path.join(OUT, 'logo-small.png'))
+
+    # PWA / home-screen icons: Marx portrait + logo on night blue, crisp nearest-neighbour
+    ICONS = os.path.normpath(os.path.join(OUT, '..', 'icons'))
+    os.makedirs(ICONS, exist_ok=True)
+    big = Image.new('RGBA', (512, 512), (16, 28, 80, 255))
+    pm = scene.border(scene.portrait_marx(), 'Y', 'K').to_image().resize((288, 288), Image.NEAREST)
+    big.alpha_composite(pm, (112, 22))
+    lg = logo.logo_big().to_image()
+    lg = lg.resize((lg.size[0] * 3, lg.size[1] * 3), Image.NEAREST)
+    big.alpha_composite(lg, ((512 - lg.size[0]) // 2, 512 - 22 - lg.size[1]))
+    big.convert('RGB').save(os.path.join(ICONS, 'icon-512.png'))
+    for n, name in ((192, 'icon-192.png'), (180, 'apple-touch-icon.png')):
+        big.convert('RGB').resize((n, n), Image.LANCZOS).save(os.path.join(ICONS, name))
 
     # HUD
     h, slots = scene.hud()

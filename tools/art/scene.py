@@ -63,15 +63,6 @@ def ring():
         if x % 8 == 4:
             c = LIGHTS[(x // 8) % 4]
             l.rect(x - 1, y + 1, x, y + 2, c)
-    # ---- banner: DIE LINKE · BO UNTERSCHLEISSHEIM
-    txt = 'DIE LINKE · BO UNTERSCHLEISSHEIM'
-    tw = len(txt) * 6 - 1
-    bx0 = (W - tw) // 2
-    l.rect(bx0 - 4, 40, bx0 + tw + 3, 50, 'R')
-    l.rect(bx0 - 4, 50, bx0 + tw + 3, 50, 'K')
-    l.rect(bx0 - 5, 40, bx0 - 5, 49, 'K'); l.rect(bx0 + tw + 4, 40, bx0 + tw + 4, 49, 'K')
-    l.rect(bx0 - 3, 41, bx0 + tw + 2, 41, 'r')
-    l.text(txt, bx0, 42, 'W')
     # ---- apron at the back edge of the ring
     l.rect(0, 92, W - 1, 99, 'r')
     l.line(0, 92, W - 1, 92, 'K')
@@ -86,6 +77,12 @@ def ring():
         candy_hline(l, 18, 237, y)
         candy_diag(l, 15, y, -2, y + 46 + i * 10)
         candy_diag(l, 240, y, 257, y + 46 + i * 10)
+    # ---- hosts' logo: two banners hung on the top rope, left + right, clear of the opponent's head
+    import logo as _logo
+    plate = _logo.logo_small()
+    pw = plate.a.shape[1]
+    for px0 in (22, W - 22 - pw):
+        l.paste(plate, dx=px0 + plate.ax, dy=41 + plate.ay)
     # posts (candy cane) with snow cap
     for px0 in (12, 238):
         for y in range(58, 104):
@@ -348,18 +345,10 @@ def title():
         g.outline()
         l.paste(g)
     # (y 150..182 left free for PRESS-START text drawn by the game)
-    # banner
-    txt = 'DIE LINKE · BO UNTERSCHLEISSHEIM'
-    tw = len(txt) * 6 - 1
-    x0 = (W - tw) // 2
-    bn = Layer.like(l)
-    bn.rect(x0 - 6, 184, x0 + tw + 5, 196, 'R')
-    bn.poly([(x0 - 6, 186), (x0 - 14, 186), (x0 - 10, 191), (x0 - 14, 197), (x0 - 6, 197)], 'r')
-    bn.poly([(x0 + tw + 5, 186), (x0 + tw + 13, 186), (x0 + tw + 9, 191), (x0 + tw + 13, 197),
-             (x0 + tw + 5, 197)], 'r')
-    bn.outline()
-    l.paste(bn)
-    l.text(txt, x0, 187, 'W')
+    # hosts' logo (replaces the old text banner); y 180..225, between the trees
+    import logo as _logo
+    lg = _logo.logo_big()
+    l.paste(lg, dx=(W - lg.a.shape[1]) // 2 + lg.ax, dy=180 + lg.ay)
     return l
 
 

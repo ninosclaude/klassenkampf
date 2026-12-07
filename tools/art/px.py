@@ -39,6 +39,8 @@ PAL = {
     'o': (172, 116, 60),      # light brown
     'c': (152, 104, 88),      # crowd faces (muted skin)
     'M': (252, 116, 180),     # pink (mouth inside, cheeks)
+    'X': (228, 0, 20),        # logo red (hosts' logo, slightly purer than R)
+    'V': (124, 0, 156),       # logo purple
 }
 KEYS = list(PAL.keys())
 IDX = {k: i for i, k in enumerate(KEYS)}
