@@ -1,11 +1,12 @@
-// Datengetriebenes Gegner-Roster für alle 4 fiktiven Kapitalisten-Karikaturen
-// Welle 3 Balancing:
+// Datengetriebenes Gegner-Roster für alle 5 fiktiven Kapitalisten-Karikaturen
+// Welle 5 Balancing (inkl. König Leberkäs als Endboss):
 // - Jede Figur hat ihre eigene Signatur (Miet-Hai: Basics/Spott, Bonus-Bot: Rechen-Kombos,
-//   Baron Monopol: Duck-only Erbschaftswelle, Blech-Baron: Panzerhelm + harter Kombo-Boss).
-// - Monotone Casual-Siegquote: Miet-Hai (~80-100%) > Bonus-Bot (~60-80%) > Baron (~40-60%) > Blech-Baron (~20-40%)
+//   Baron Monopol: Duck-only Erbschaftswelle, Blech-Baron: Panzerhelm + harter Kombo-Boss,
+//   König Leberkäs: Brezn-Schwinger (Duck-only) + schneller Festzelt-Jab + Maßkrug-Hammer).
+// - Monotone Casual-Siegquote: Miet-Hai > Bonus-Bot > Baron Monopol > Blech-Baron > König Leberkäs (~25-35%)
 // - Typische Kampfdauer ~2 Runden (Zwischenrunde mit Genosse Coach wird regulär erlebt).
 
-export const OPPONENT_ORDER = ['miet-hai', 'bonus-bot', 'baron-monopol', 'blech-baron'];
+export const OPPONENT_ORDER = ['miet-hai', 'bonus-bot', 'baron-monopol', 'blech-baron', 'koenig-leberkaes'];
 
 export const OPPONENTS = {
   'miet-hai': {
@@ -296,7 +297,7 @@ export const OPPONENTS = {
     difficulty: 'BOSS',
     difficultyColor: '#ff5858',
     musicTrack: 'fightBoss',
-    hpMax: 168,
+    hpMax: 164,
     guard: {
       initial: 'high',
       switchMin: 44,
@@ -305,57 +306,57 @@ export const OPPONENTS = {
       counterAfterBlocks: 2,
     },
     ai: {
-      cooldownByRound: [32, 24, 18],
+      cooldownByRound: [34, 25, 19],
       cooldownJitter: 16,
-      tauntChance: 0.10,
+      tauntChance: 0.11,
       speedPerRound: 2,
       maxRiseCount: 3,
       riseAtCounts: [5, 7, 8],
-      riseHpRatios: [0.70, 0.56, 0.42],
+      riseHpRatios: [0.69, 0.55, 0.41],
     },
     attacks: {
       jab: {
         id: 'jab',
-        telegraphBase: 28,
+        telegraphBase: 29,
         strikeFrames: 7,
-        recoverFrames: 30,
-        damage: 16,
+        recoverFrames: 31,
+        damage: 15,
         heartCost: 2,
         blockable: true,
         dodgeSafe: ['left', 'right', 'duck'],
         counterTarget: 'head',
-        counterWindowLast: 10,
-        flashAt: 19,
+        counterWindowLast: 11,
+        flashAt: 20,
         audioCue: 'jab',
         punishHits: 2,
       },
       hook: {
         id: 'hook',
-        telegraphBase: 35,
+        telegraphBase: 36,
         strikeFrames: 8,
-        recoverFrames: 38,
-        damage: 23,
+        recoverFrames: 39,
+        damage: 21,
         heartCost: 3,
         blockable: false,
         dodgeSafe: ['left', 'right', 'duck'],
         counterTarget: 'body',
         counterWindowLast: 12,
-        flashAt: 21,
+        flashAt: 22,
         audioCue: 'hook',
         punishHits: 3,
       },
       uppercut: {
         id: 'uppercut',
-        telegraphBase: 40,
+        telegraphBase: 41,
         strikeFrames: 9,
-        recoverFrames: 42,
-        damage: 28,
+        recoverFrames: 43,
+        damage: 26,
         heartCost: 4,
         blockable: false,
         dodgeSafe: ['left', 'right'],
         counterTarget: 'head',
         counterWindowLast: 13,
-        flashAt: 23,
+        flashAt: 24,
         audioCue: 'bossAlarm',
         punishHits: 3,
       },
@@ -381,7 +382,6 @@ export const OPPONENTS = {
   },
 
   // 5. Boss (Endboss): König Leberkäs in bayerischer Tracht
-  // Wird in OPPONENT_ORDER freigeschaltet, sobald design.art die freigegebenen Sprites liefert.
   'koenig-leberkaes': {
     id: 'koenig-leberkaes',
     textKey: 'koenigLeberkaes',
@@ -390,31 +390,31 @@ export const OPPONENTS = {
     difficulty: 'ENDBOSS',
     difficultyColor: '#ff4888',
     musicTrack: 'fightKoenig',
-    hpMax: 176,
+    hpMax: 158,
     guard: {
       initial: 'high',
-      switchMin: 42,
-      switchMax: 76,
+      switchMin: 44,
+      switchMax: 78,
       armoredHead: false,
       counterAfterBlocks: 2,
     },
     ai: {
-      cooldownByRound: [34, 24, 18],
-      cooldownJitter: 16,
+      cooldownByRound: [38, 28, 21],
+      cooldownJitter: 18,
       tauntChance: 0.12,
       speedPerRound: 2,
       maxRiseCount: 3,
       riseAtCounts: [5, 7, 8],
-      riseHpRatios: [0.70, 0.56, 0.42],
+      riseHpRatios: [0.66, 0.52, 0.38],
     },
     // Signatur: "Brezn-/Festzelt-Schwinger" (Duck-only!) kombiniert mit schnellem Festzelt-Jab & Maßkrug-Hammer
     attacks: {
       jab: {
         id: 'jab',
-        telegraphBase: 28,
+        telegraphBase: 29,
         strikeFrames: 7,
-        recoverFrames: 30,
-        damage: 14,
+        recoverFrames: 32,
+        damage: 12,
         heartCost: 2,
         blockable: true,
         dodgeSafe: ['left', 'right', 'duck'],
@@ -422,55 +422,57 @@ export const OPPONENTS = {
         counterWindowLast: 11,
         flashAt: 20,
         audioCue: 'jab',
-        punishHits: 2,
+        punishHits: 3,
       },
       hook: {
         id: 'hook',
-        telegraphBase: 38, // Brezn-Schwinger -> NUR Ducken!
+        telegraphBase: 40, // Brezn-Schwinger -> NUR Ducken!
         strikeFrames: 9,
-        recoverFrames: 42,
-        damage: 19,
+        recoverFrames: 44,
+        damage: 14,
         heartCost: 3,
         blockable: false,
         dodgeSafe: ['duck'],
         counterTarget: 'body',
         counterWindowLast: 13,
-        flashAt: 23,
+        flashAt: 24,
         audioCue: 'koenigHorn',
         punishHits: 3,
       },
       uppercut: {
         id: 'uppercut',
-        telegraphBase: 41, // Maßkrug-Hammer -> seitlich ausweichen!
+        telegraphBase: 42, // Maßkrug-Hammer -> seitlich ausweichen!
         strikeFrames: 9,
         recoverFrames: 44,
-        damage: 25,
+        damage: 20,
         heartCost: 4,
         blockable: false,
         dodgeSafe: ['left', 'right'],
         counterTarget: 'head',
         counterWindowLast: 14,
-        flashAt: 24,
+        flashAt: 25,
         audioCue: 'bossAlarm',
         punishHits: 3,
       },
     },
     patterns: [
       [
-        { weight: 30, seq: ['jab'] },
-        { weight: 26, seq: ['jab', 'hook'] },
-        { weight: 22, seq: ['hook'] },
-        { weight: 22, seq: ['uppercut'] },
+        { weight: 34, seq: ['jab'] },
+        { weight: 20, seq: ['jab', 'hook'] },
+        { weight: 20, seq: ['hook'] },
+        { weight: 26, seq: ['uppercut'] },
       ],
       [
-        { weight: 32, seq: ['jab', 'hook'] },
-        { weight: 34, seq: ['hook', 'uppercut'] },
-        { weight: 34, seq: ['uppercut'] },
-      ],
-      [
-        { weight: 36, seq: ['jab', 'hook', 'uppercut'] },
-        { weight: 34, seq: ['hook', 'uppercut'] },
+        { weight: 18, seq: ['jab'] },
+        { weight: 28, seq: ['jab', 'hook'] },
+        { weight: 24, seq: ['hook', 'uppercut'] },
         { weight: 30, seq: ['uppercut'] },
+      ],
+      [
+        { weight: 30, seq: ['jab', 'hook', 'uppercut'] },
+        { weight: 30, seq: ['hook', 'uppercut'] },
+        { weight: 16, seq: ['jab', 'hook'] },
+        { weight: 24, seq: ['uppercut'] },
       ],
     ],
   },

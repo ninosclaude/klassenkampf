@@ -1,5 +1,5 @@
 // Klassenkampf — Weihnachtsedition Service Worker (Network-First + vollständiges Offline-Precaching aller Assets)
-const CACHE_NAME = 'klassenkampf-v6';
+const CACHE_NAME = 'klassenkampf-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -28,6 +28,8 @@ const CORE_ASSETS = [
   './assets/baron-monopol.png',
   './assets/blech-baron.json',
   './assets/blech-baron.png',
+  './assets/koenig-leberkaes.json',
+  './assets/koenig-leberkaes.png',
   './assets/portraits.json',
   './assets/portraits.png',
   './assets/hud.json',
