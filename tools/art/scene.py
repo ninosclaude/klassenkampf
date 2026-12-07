@@ -101,61 +101,65 @@ def ring():
 
 # ------------------------------------------------------------------ portraits
 def portrait_marx(s=1.0, bg='R'):
-    """Front-facing Marx bust in a 48*s square: santa hat, huge white beard, red gloves."""
+    """Front-facing Marx bust in a 48*s square.  Signature features first, santa hat second:
+    wild grey-white lion mane bulging out under the hat, bushy grey beard with darker streaks,
+    heavy dark brows, dark frock coat with white collar."""
     n = int(round(48 * s))
     l = Layer(n, n, 0, 0)
     def P(x, y): return x * s, y * s
     def E(lay, x, y, rx, ry, c): lay.ell(x * s, y * s, rx * s, ry * s, c)
+    def streak(q, x, y, dx, dy, c): q.line(x * s, y * s, (x + dx) * s, (y + dy) * s, c)
     if bg:
         l.rect(0, 0, n - 1, n - 1, bg)
         for i in range(0, n, max(2, int(4 * s))):   # sun-ray stripes
             l.line(n / 2, n / 2, i, 0, 'r'); l.line(n / 2, n / 2, 0, i, 'r')
             l.line(n / 2, n / 2, n - 1, i, 'r')
     def body(q):
-        q.poly([P(6, 48), P(10, 40), P(38, 40), P(42, 48)], 'H')       # dark coat
-        q.poly([P(19, 40), P(29, 40), P(26, 48), P(22, 48)], 'W')      # shirt
+        q.poly([P(1, 48), P(7, 38), P(41, 38), P(47, 48)], 'H')        # dark frock coat
+        q.poly([P(18, 38), P(30, 38), P(27, 48), P(21, 48)], 'W')      # shirt
+        q.poly([P(15, 38), P(21, 40), P(19, 48), P(13, 48)], 'D')      # lapels
+        q.poly([P(33, 38), P(27, 40), P(29, 48), P(35, 48)], 'D')
     l.paste(part(l, body))
-    def hair(q):
-        E(q, 24, 22, 17, 13, 'W')
-        for (x, y) in ((8, 20), (40, 20), (8, 28), (40, 28), (11, 14), (37, 14), (10, 33), (38, 33)):
-            E(q, x, y, 4, 4, 'W')
-        for (x, y) in ((7, 21), (9, 27), (41, 22), (39, 28), (10, 17), (38, 17), (8, 31), (40, 31)):
-            q.line(x * s, y * s, (x + (2 if x < 24 else -2)) * s, (y + 3) * s, 'L')
-    l.paste(part(l, hair))
+    def mane(q):
+        # lion mane: wide, bulging out sideways under the hat, down onto the shoulders
+        E(q, 24, 24, 19, 15, 'W')
+        for (x, y, r) in ((5, 18, 4.5), (43, 18, 4.5), (4, 26, 5), (44, 26, 5), (6, 34, 5),
+                          (42, 34, 5), (9, 39, 4), (39, 39, 4)):
+            E(q, x, y, r, r, 'W')
+        for (x, y, dx) in ((3, 17, 3), (2, 24, 3), (3, 31, 3), (6, 36, 2), (6, 21, 2), (8, 29, 2),
+                           (45, 17, -3), (46, 24, -3), (45, 31, -3), (42, 36, -2), (42, 21, -2), (40, 29, -2)):
+            streak(q, x, y, dx, 4, 'L')
+        for (x, y, dx) in ((4, 28, 2), (44, 28, -2), (7, 19, 2), (41, 19, -2)):
+            streak(q, x, y, dx, 3, 'D')
+    l.paste(part(l, mane))
     def face(q):
-        E(q, 24, 21, 9.5, 10, 'S')
-        # heavy brows
-        q.line(*P(16, 16), *P(22, 18.5), 'D', w=max(1, 2.2 * s))
-        q.line(*P(26, 18.5), *P(32, 16), 'D', w=max(1, 2.2 * s))
-        E(q, 20, 21, 1.1, 1.3, 'K'); E(q, 28, 21, 1.1, 1.3, 'K')
-        q.line(*P(24, 21), *P(23, 26), 's')
+        E(q, 24, 22, 9.5, 10, 'S')
+        q.line(*P(15.5, 16.5), *P(22, 18.5), 'H', w=max(1, 2.6 * s))   # heavy dark brows
+        q.line(*P(26, 18.5), *P(32.5, 16.5), 'H', w=max(1, 2.6 * s))
+        E(q, 20, 21.5, 1.1, 1.3, 'K'); E(q, 28, 21.5, 1.1, 1.3, 'K')
+        q.line(*P(24, 21), *P(23, 26), 's'); q.line(*P(22, 26), *P(25, 26), 's')
     l.paste(part(l, face))
     def beard(q):
-        q.poly([P(13, 24), P(17, 27), P(24, 28), P(31, 27), P(35, 24), P(37, 33),
-                P(32, 42), P(24, 45), P(16, 42), P(11, 33)], 'W')
-        for (x, y) in ((15, 33), (20, 37), (27, 36), (32, 32), (23, 40), (18, 30), (30, 30), (25, 33)):
-            q.line(x * s, y * s, (x + 1) * s, (y + 4) * s, 'L')
-        for (x, y) in ((17, 35), (24, 37), (31, 35)):
-            q.line(x * s, y * s, x * s, (y + 3) * s, 'D')
-        # moustache (darker grey) + determined mouth
+        # bushy full beard: grey base, white highlights, dark streaks
+        q.poly([P(12, 23), P(17, 27), P(24, 28), P(31, 27), P(36, 23), P(39, 32),
+                P(35, 41), P(28, 46), P(20, 46), P(13, 41), P(9, 32)], 'L')
+        for (x, y) in ((13, 29), (17, 33), (22, 36), (27, 34), (31, 30), (34, 35), (19, 40), (25, 41), (30, 39)):
+            streak(q, x, y, 1, 4, 'W')
+        for (x, y) in ((15, 34), (21, 31), (24, 38), (29, 37), (33, 31), (18, 42), (28, 43)):
+            streak(q, x, y, 0, 3, 'D')
+        # moustache (dark grey) + grim mouth
         q.poly([P(16, 28), P(24, 26), P(32, 28), P(29, 30.5), P(24, 29), P(19, 30.5)], 'D')
-        q.rect(*P(20, 31), *P(28, 32), 'K'); q.rect(*P(21, 31), *P(27, 31), 'W')
+        q.rect(*P(21, 31), *P(27, 32), 'K')
     l.paste(part(l, beard))
     def hat(q):
-        q.poly([P(10, 14), P(38, 14), P(32, 3), P(24, 0), P(16, 3)], 'R')
-        q.poly([P(28, 2), P(33, 4), P(42, 12), P(40, 14)], 'R')
+        q.poly([P(11, 14), P(37, 14), P(32, 3), P(24, 0), P(16, 3)], 'R')
+        q.poly([P(28, 2), P(33, 4), P(42, 11), P(40, 13)], 'R')
         q.line(*P(18, 9), *P(23, 4), 'r')
-        q.rect(*P(9, 12), *P(39, 16), 'W')
-        for x in (13, 21, 30, 36):
+        q.rect(*P(10, 12), *P(38, 15), 'W')
+        for x in (13, 21, 30, 35):
             q.px(x * s, 14 * s, 'L')
     l.paste(part(l, hat))
-    l.paste(part(l, lambda q: E(q, 41, 13, 3.6, 3.6, 'W')))
-    def gloves(q):
-        for x in (8, 40):
-            E(q, x, 41, 7, 7, 'R')
-            q.px((x - 3) * s, 37 * s, 'W'); q.px((x - 2) * s, 37 * s, 'W')
-            E(q, x, 47, 4.5, 2, 'W')
-    l.paste(part(l, gloves))
+    l.paste(part(l, lambda q: E(q, 42, 12, 3.4, 3.4, 'W')))
     return l
 
 

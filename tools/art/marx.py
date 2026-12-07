@@ -99,19 +99,24 @@ def marx(bx=0, by=0, hx=0, hy=0, lg=(-12, -55, 5), rg=(12, -55, 5),
 
     # ---- neck + head (back of head: white/grey hair, beard spilling at the sides)
     def beard(l):
+        # lion mane + beard bulging out at the sides and down onto the shoulders
         for s in (-1, 1):
-            l.ell(hc[0] + s * 8, hc[1] + 6, 4, 4.5, 'W')
-            l.ell(hc[0] + s * 6, hc[1] + 9, 3.5, 3, 'W')
-            l.px(hc[0] + s * 9, hc[1] + 8, 'L')
-            l.px(hc[0] + s * 7, hc[1] + 10, 'L')
+            l.ell(hc[0] + s * 8, hc[1] + 3, 4, 5, 'W')
+            l.ell(hc[0] + s * 10, hc[1] + 8, 4, 4, 'W')
+            l.ell(hc[0] + s * 7, hc[1] + 11, 4, 3, 'L')
+            l.line(hc[0] + s * 9, hc[1] + 1, hc[0] + s * 11, hc[1] + 5, 'L')
+            l.line(hc[0] + s * 11, hc[1] + 7, hc[0] + s * 12, hc[1] + 10, 'L')
+            l.px(hc[0] + s * 8, hc[1] + 10, 'D')
+            l.px(hc[0] + s * 6, hc[1] + 12, 'D')
     b.paste(part(b, beard))
 
     def head(l):
         l.rect(hc[0] - 3, hc[1] + 4, hc[0] + 3, hc[1] + 9, 'S')  # neck
         l.ell(hc[0], hc[1], 8, 7.5, 'W')
         # hair texture: a few grey strands
-        for (dx, dy) in ((-4, 1), (-1, 3), (3, 0), (5, 3), (-6, -2), (1, -1), (-2, 5), (4, 5)):
-            l.px(hc[0] + dx, hc[1] + dy, 'L')
+        for (dx, dy) in ((-5, 0), (-2, 2), (1, 0), (4, 2), (-6, 3), (6, 4), (-1, 5), (3, 5)):
+            l.line(hc[0] + dx, hc[1] + dy - 1, hc[0] + dx + (1 if dx < 0 else -1), hc[1] + dy + 1, 'L')
+        l.px(hc[0] - 3, hc[1] + 4, 'D'); l.px(hc[0] + 2, hc[1] + 3, 'D')
         l.px(hc[0] - 8, hc[1] + 1, 'S')  # ears peeking
         l.px(hc[0] + 8, hc[1] + 1, 'S')
     b.paste(part(b, head))
