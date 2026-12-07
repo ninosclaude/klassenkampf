@@ -1,0 +1,76 @@
+# Klassenkampf – Weihnachtsedition · Style Guide (Welle 1)
+
+The yardstick is the **readability of a 1987 NES boxing game**, but in our own design.
+Concept art = mood only. In the game everything is **noticeably plainer**: flat colours, bold black outlines, calm floor.
+
+## 1. Resolution & scaling
+- Logical: **256×240**, nearest-neighbour only (`imageSmoothingEnabled = false`), integer scaling.
+- iPad Pro 13" (1366×1032 CSS px): **×4 = 1024×960**, roughly 170 px margin on each side for touch buttons.
+- Scene + HUD sit entirely inside 256×240. Decorate the margins at most very plainly (dark navy `#101c50`, maybe a single string of lights). Agree any decoration with dev.build.
+
+## 2. Palette (flat, no gradients)
+| Key | RGB | Use |
+|---|---|---|
+| K | `#000000` | Outline (1 px, around every part, also between overlapping parts) |
+| W | `#fcfcfc` | Beard, hat trim, snow, glove cuffs, hit flash |
+| L / D | `#bcbcbc` / `#747474` | Beard/hair shading, Hai fin |
+| H | `#2c283c` | Hair, shoes (dark, but not outline black) |
+| R / r | `#d82800` / `#881400` | Marx: hat, gloves, trunks · banner · ropes |
+| S / s | `#fcbc94` / `#cc744c` | Skin / skin shading |
+| Y / y | `#f8b800` / `#ac7000` | Gold: Hai gloves, chain, € · star · lights |
+| P / p | `#7844dc` / `#40208c` | Hai trunks |
+| C | `#3cbcfc` | Glint, sweat, highlights |
+| N | `#101c50` | HUD band, hall, title background |
+| n / c | `#203478` / `#986858` | Crowd (silhouettes / faces, deliberately muted) |
+| F / f | `#2850a8` / `#3460bc` | **Ring floor**: one flat, calm blue |
+| G / g | `#00a800` / `#005800` | Christmas trees, lights, trainer |
+
+Rule: characters have the **saturated** colours, the background the **muted** ones. That's what makes dodging and countering readable.
+
+## 3. Screen layout (256×240)
+```
+y   0..39   HUD band (hud.png), no scene
+y  40..47   string of lights (4 colours, alternating)
+y  48..58   banner "DIE LINKE · BO UNTERSCHLEISSHEIM" (red, white pixel font)
+y  52..92   crowd: 3 rows, muted, some Santa hats, no detail
+y  64/74/84 ropes, candy-cane red/white, posts with snow cap at x 12 / 238
+y  92..99   apron at the back of the ring (dark red, white stars)
+y 100..239  floor: flat blue, NO pattern
+```
+- **Opponent anchor (feet): (128,184)**, **Marx anchor (feet): (128,230)**. Marx is drawn last, in front of the opponent's legs, as in the genre.
+- Frame convention: the bottom row of each frame = feet line, centred horizontally → `drawImage(sheet, f.x,f.y,f.w,f.h, ax - f.w/2, ay - f.h + 1, f.w, f.h)`. Dodges and lean are **baked into the frames**.
+
+## 4. Sprite sizes
+| Figure | Height | Width (guard) | Notes |
+|---|---|---|---|
+| Marx (back view) | ~72 px | ~40 px | Dodges move him ±12 px plus lean |
+| Miet-Hai (front view) | ~120 px | ~60 px | Strike glove grows to r=12 (comes "towards the camera") |
+| Portraits | 48×48 incl. 2 px frame | | Between rounds / cornerman |
+
+## 5. Characters
+**Marx:** back view. White-grey mane and **beard fanning out to the sides** (that's how you recognise him from behind), red Santa hat with white trim and the tip flopping to the right, red gloves with white cuffs, red trunks.
+- Head punch = glove ends **above** his head. Body punch = glove at head height **beside** him, torso lower.
+- Hit = gloves flung out wide, plus a 1-frame white flash (`hit_flash`).
+
+**Miet-Hai** (fictional): dorsal-fin quiff, sunglasses, shark-tooth grin, gold chain with **house key**, purple trunks with gold € belt, gold gloves.
+- **Every attack has its own unmistakable tell** (players learn them):
+  - Jab: glasses lift + small glint (short)
+  - Hook: arm pulled far back + glasses flash white (alternate `hook_telegraph_1/2`)
+  - Uppercut: crouches, glove low, **whole body flashes pale** (alternate `uppercut_telegraph_1/2`)
+- Suggested alternation: 100 ms per tell frame, plus a matching tell sound effect.
+
+## 6. HUD (own layout, not the NES pixel layout)
+Three panels (white frame on black): **left** heart + star stacked, **centre** mini heads + 2 bars (Marx red, opponent gold) + points line, **right** timer + round. No text in the image; dev.build renders numbers and labels with `font5x7.png` into the slots from `hud.json`.
+
+## 7. Christmas: charming, never cluttered
+Allowed: candy-cane ropes, string of lights, Santa hats in the crowd, snow on the posts, snowy town on the title screen.
+Not allowed in the fight scene: falling snow over the fighters, flashing lights, decoration in the floor area.
+
+## 8. Boundaries
+- No Nintendo sprites, characters or HUD pixels traced over; all figures are generated from our own shapes.
+- Opponents are entirely fictional. **Baron Monopol** gets his own silhouette (**not** top hat + monocle + white moustache + tailcoat, which is the Monopoly mascot).
+- In-game text comes from dev.build (Gemini). The images only contain the logo, the banner/apron lettering and no in-game text.
+
+## 9. Regeneration
+Everything is generated by script, nothing painted by hand: `python3 tools/art/build.py` → `web/assets/*`.
+Previews: `tools/art/scenetest.py <out.png> <oppFrame>:<marxFrame> …` composites ring + figures at the real anchors.

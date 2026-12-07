@@ -1,0 +1,11 @@
+{
+ "image": "font5x7.png",
+ "cellW": 6,
+ "cellH": 8,
+ "glyphW": 5,
+ "glyphH": 7,
+ "advance": 6,
+ "columns": 16,
+ "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß0123456789.,!?:;-+='\"/()·€*%><#& ",
+ "note": "Uppercase only: render text.toUpperCase() (\"ß\" becomes \"SS\", which is fine). White glyphs: tint via offscreen canvas + globalCompositeOperation \"source-in\". Unknown char -> \"?\"."
+}

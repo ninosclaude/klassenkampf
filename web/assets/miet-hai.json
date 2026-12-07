@@ -1,0 +1,207 @@
+{
+ "image": "miet-hai.png",
+ "anchor": "bottom-center",
+ "note": "Anchor (128,184). Tells: jab=glasses lift+glint; hook=arm far back, alternate hook_telegraph_1/2; uppercut=crouch, alternate uppercut_telegraph_1/2 (body flash). hit_flash optional.",
+ "frames": {
+  "blocked": {
+   "x": 400,
+   "y": 122,
+   "w": 52,
+   "h": 116,
+   "ox": 0,
+   "oy": 0
+  },
+  "guard_high": {
+   "x": 192,
+   "y": 0,
+   "w": 52,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "guard_low": {
+   "x": 246,
+   "y": 0,
+   "w": 56,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "hit_body": {
+   "x": 0,
+   "y": 359,
+   "w": 56,
+   "h": 108,
+   "ox": 0,
+   "oy": 0
+  },
+  "hit_flash": {
+   "x": 148,
+   "y": 241,
+   "w": 72,
+   "h": 116,
+   "ox": 0,
+   "oy": 0
+  },
+  "hit_head_left": {
+   "x": 0,
+   "y": 241,
+   "w": 72,
+   "h": 116,
+   "ox": 0,
+   "oy": 0
+  },
+  "hit_head_right": {
+   "x": 74,
+   "y": 241,
+   "w": 72,
+   "h": 116,
+   "ox": 0,
+   "oy": 0
+  },
+  "hook_strike": {
+   "x": 324,
+   "y": 122,
+   "w": 74,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "hook_telegraph_1": {
+   "x": 132,
+   "y": 122,
+   "w": 94,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "hook_telegraph_2": {
+   "x": 228,
+   "y": 122,
+   "w": 94,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "idle_1": {
+   "x": 132,
+   "y": 0,
+   "w": 58,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "idle_2": {
+   "x": 222,
+   "y": 241,
+   "w": 58,
+   "h": 115,
+   "ox": 0,
+   "oy": 0
+  },
+  "jab_strike": {
+   "x": 68,
+   "y": 122,
+   "w": 62,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "jab_telegraph": {
+   "x": 0,
+   "y": 122,
+   "w": 66,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "kd_down": {
+   "x": 262,
+   "y": 359,
+   "w": 118,
+   "h": 72,
+   "ox": 0,
+   "oy": 0
+  },
+  "kd_fall": {
+   "x": 430,
+   "y": 241,
+   "w": 76,
+   "h": 112,
+   "ox": 0,
+   "oy": 0
+  },
+  "kd_rise": {
+   "x": 202,
+   "y": 359,
+   "w": 58,
+   "h": 100,
+   "ox": 0,
+   "oy": 0
+  },
+  "stunned_1": {
+   "x": 282,
+   "y": 241,
+   "w": 72,
+   "h": 115,
+   "ox": 0,
+   "oy": 0
+  },
+  "stunned_2": {
+   "x": 356,
+   "y": 241,
+   "w": 72,
+   "h": 115,
+   "ox": 0,
+   "oy": 0
+  },
+  "taunt_1": {
+   "x": 304,
+   "y": 0,
+   "w": 72,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "taunt_2": {
+   "x": 378,
+   "y": 0,
+   "w": 74,
+   "h": 117,
+   "ox": 0,
+   "oy": 0
+  },
+  "uppercut_strike": {
+   "x": 0,
+   "y": 0,
+   "w": 60,
+   "h": 120,
+   "ox": 0,
+   "oy": 0
+  },
+  "uppercut_telegraph_1": {
+   "x": 58,
+   "y": 359,
+   "w": 70,
+   "h": 107,
+   "ox": 0,
+   "oy": 0
+  },
+  "uppercut_telegraph_2": {
+   "x": 130,
+   "y": 359,
+   "w": 70,
+   "h": 107,
+   "ox": 0,
+   "oy": 0
+  },
+  "win": {
+   "x": 62,
+   "y": 0,
+   "w": 68,
+   "h": 119,
+   "ox": 0,
+   "oy": 0
+  }
+ }
+}

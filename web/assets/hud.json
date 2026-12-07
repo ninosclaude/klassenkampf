@@ -1,0 +1,68 @@
+{
+ "image": "hud.png",
+ "x": 0,
+ "y": 0,
+ "w": 256,
+ "h": 40,
+ "note": "Static HUD frame, no text. Render numbers/labels with font5x7 into these slots. Bars: fill w*value from the left in \"color\", rest \"empty\".",
+ "slots": {
+  "hearts": {
+   "x": 19,
+   "y": 9,
+   "w": 30,
+   "h": 7,
+   "align": "left"
+  },
+  "stars": {
+   "x": 19,
+   "y": 22,
+   "w": 30,
+   "h": 7,
+   "align": "left"
+  },
+  "oppIcon": {
+   "x": 60,
+   "y": 16,
+   "w": 12,
+   "h": 12
+  },
+  "barPlayer": {
+   "x": 76,
+   "y": 7,
+   "w": 118,
+   "h": 6,
+   "color": "#d82800",
+   "empty": "#101c50"
+  },
+  "barOpp": {
+   "x": 76,
+   "y": 19,
+   "w": 118,
+   "h": 6,
+   "color": "#f8b800",
+   "empty": "#101c50"
+  },
+  "points": {
+   "x": 76,
+   "y": 28,
+   "w": 118,
+   "h": 7,
+   "align": "right",
+   "labelAlign": "left"
+  },
+  "timer": {
+   "x": 208,
+   "y": 9,
+   "w": 40,
+   "h": 7,
+   "align": "center"
+  },
+  "round": {
+   "x": 208,
+   "y": 22,
+   "w": 40,
+   "h": 7,
+   "align": "center"
+  }
+ }
+}
