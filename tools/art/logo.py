@@ -118,7 +118,7 @@ def paste_mask(layer, mask, x0, y0, color):
 
 
 def _logo(W, H, bar_left_bottom, bar_thick, rise, red_right, purple_x, purple_top,
-          cap, sub_glyphs, sub_right_pad, sub_bottom_pad, arrow_len):
+          cap, sub_glyphs, sub_right_pad, sub_bottom_pad, arrow_len, sub_text=True):
     l = Layer(W + 2, H + 2, 1, 1)
     slope = rise / red_right
     # purple block (behind)
@@ -153,10 +153,11 @@ def _logo(W, H, bar_left_bottom, bar_thick, rise, red_right, purple_x, purple_to
                 if Y > red_top:
                     l._set(X, Y, 'W')
     # 'Unterschleißheim'
-    sm = small_text_mask('Unterschleißheim', sub_glyphs)
-    sx = W - sub_right_pad - sm.shape[1]
-    sy = H - sub_bottom_pad - sm.shape[0]
-    paste_mask(l, sm, sx + 1, sy + 1, 'W')
+    if sub_text:   # the mini logo keeps the purple block without lettering (illegible at 5 px)
+        sm = small_text_mask('Unterschleißheim', sub_glyphs)
+        sx = W - sub_right_pad - sm.shape[1]
+        sy = H - sub_bottom_pad - sm.shape[0]
+        paste_mask(l, sm, sx + 1, sy + 1, 'W')
     # bold outer outline only (freigestellt on any background)
     filled = l.a != 0
     out = np.zeros_like(filled)
@@ -167,12 +168,13 @@ def _logo(W, H, bar_left_bottom, bar_thick, rise, red_right, purple_x, purple_to
 
 
 def logo_big():
-    return _logo(W=120, H=44, bar_left_bottom=38, bar_thick=27, rise=15, red_right=108,
-                 purple_x=26, purple_top=19, cap=14, sub_glyphs=SMALL7,
-                 sub_right_pad=5, sub_bottom_pad=2, arrow_len=8)
+    return _logo(W=112, H=38, bar_left_bottom=33, bar_thick=24, rise=13, red_right=100,
+                 purple_x=24, purple_top=16, cap=12, sub_glyphs=SMALL7,
+                 sub_right_pad=4, sub_bottom_pad=1, arrow_len=7)
 
 
 def logo_small():
-    return _logo(W=78, H=27, bar_left_bottom=20, bar_thick=16, rise=7, red_right=68,
-                 purple_x=11, purple_top=10, cap=8, sub_glyphs=SMALL5,
-                 sub_right_pad=3, sub_bottom_pad=1, arrow_len=5)
+    # purple block without lettering: shape + colour carry the recognition at this size
+    return _logo(W=70, H=24, bar_left_bottom=20, bar_thick=16, rise=7, red_right=60,
+                 purple_x=14, purple_top=10, cap=8, sub_glyphs=SMALL5,
+                 sub_right_pad=3, sub_bottom_pad=1, arrow_len=5, sub_text=False)

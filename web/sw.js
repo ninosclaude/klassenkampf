@@ -1,5 +1,5 @@
 // Klassenkampf — Weihnachtsedition Service Worker (Network-First + vollständiges Offline-Precaching aller Assets)
-const CACHE_NAME = 'klassenkampf-v5';
+const CACHE_NAME = 'klassenkampf-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const CORE_ASSETS = [
   './js/texts.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
   // Alle Pixel-Art-Assets precachen -> 100 % offline-fähig bei schlechtem Party-WLAN!
   './assets/marx.json',
   './assets/marx.png',
@@ -33,6 +34,8 @@ const CORE_ASSETS = [
   './assets/hud.png',
   './assets/ring.png',
   './assets/title.png',
+  './assets/logo.png',
+  './assets/logo-small.png',
 ];
 
 self.addEventListener('install', (event) => {

@@ -384,7 +384,13 @@ export class RetroRenderer {
     drawWrappedPixelText(ctx, res?.banner || '', 128, 138, 212, C.gold, { align: 'center', lineHeight: 8 });
     drawWrappedPixelText(ctx, `"${res?.oppQuote || ''}"`, 128, 161, 212, '#d8e4f8', { align: 'center', lineHeight: 8 });
 
-    drawPixelText(ctx, TEXTS.title.org, 128, 194, '#a8b8d0', { align: 'center' });
+    // Logo der Gastgeber (design.art Pixel-Adaption), Text als Fallback
+    const lg = this.assets.images.logo;
+    if (lg) {
+      ctx.drawImage(lg, 128 - (lg.width >> 1), 187);
+    } else {
+      drawPixelText(ctx, TEXTS.title.org, 128, 194, '#a8b8d0', { align: 'center' });
+    }
   }
 
   // ---- KAMPF-SZENE ----

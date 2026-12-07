@@ -345,10 +345,10 @@ def title():
         g.outline()
         l.paste(g)
     # (y 150..182 left free for PRESS-START text drawn by the game)
-    # hosts' logo (replaces the old text banner); y 180..225, between the trees
+    # hosts' logo (replaces the old text banner); y 182..221, between hint line and footer
     import logo as _logo
     lg = _logo.logo_big()
-    l.paste(lg, dx=(W - lg.a.shape[1]) // 2 + lg.ax, dy=180 + lg.ay)
+    l.paste(lg, dx=(W - lg.a.shape[1]) // 2 + lg.ax, dy=182 + lg.ay)
     return l
 
 

@@ -22,6 +22,8 @@ export class AssetStore {
       this._loadHud(`${this.basePath}/hud.json`),
       this._loadImage('ring', `${this.basePath}/ring.png`),
       this._loadImage('title', `${this.basePath}/title.png`),
+      this._loadImage('logo', `${this.basePath}/logo.png`),
+      this._loadImage('logoSmall', `${this.basePath}/logo-small.png`),
     ]);
   }
 
