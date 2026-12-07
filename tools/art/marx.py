@@ -1,11 +1,12 @@
 """Karl Marx, back view (player).  Pose-parametric, every frame drawn fresh."""
 from px import Layer, part, whiten
 
-CW, CH, AX, AY = 140, 140, 70, 130
+CW, CH, AX, AY = 170, 170, 85, 160
+MS = 1.0  # geometry scale (proposal knob; 1.0 = shipped size)
 
 
 def base():
-    return Layer(CW, CH, AX, AY)
+    return Layer(CW, CH, AX, AY, S=MS)
 
 
 def marx(bx=0, by=0, hx=0, hy=0, lg=(-12, -55, 5), rg=(12, -55, 5),
@@ -152,7 +153,7 @@ def marx(bx=0, by=0, hx=0, hy=0, lg=(-12, -55, 5), rg=(12, -55, 5),
                 l.px(hc[0] + dx, hc[1] + dy, 'C')
                 l.px(hc[0] + dx, hc[1] + dy + 1, 'C')
         b.paste(part(b, drops, outline=False))
-    b.ay += lift  # whole figure hops up/forward (punch lunge, as in the genre)
+    b.ay += round(lift * MS)  # whole figure hops up/forward (punch lunge, as in the genre)
     return b
 
 
@@ -189,7 +190,7 @@ def frames():
     sp = marx(bx=1, by=-2, lean=1, lg=(-12, -52, 5), rg=(4, -104, 7))
     from px import part as _p
     sp.paste(_p(sp, lambda l: star_burst(l, 4, -114), outline=False))
-    sp.ay += 38
+    sp.ay += round(38 * MS)
     F['super_punch'] = sp
     # hit: knocked back toward camera = slightly lower + gloves flung out, plus a white flash
     F['hit'] = marx(by=3, hy=3, lg=(-20, -48, 5), rg=(18, -52, 5), stance='wide')
