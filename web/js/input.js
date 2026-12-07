@@ -1,4 +1,7 @@
-// Verzögerungsfreier Unified Input Manager: Touch (iPad), Web Gamepad API & Tastatur.
+// Verzögerungsfreier Unified Input Manager:
+// 1. 8BitDo NES Bluetooth-Controller (verbindliches NES-Original-Mapping unter iPadOS Safari)
+// 2. iPad Touch-Buttons (Pointer Events, Multi-Touch, null 300ms-Delay)
+// 3. Tastatur (Desktop-Test)
 // Wird exakt einmal pro 60-Hz-Logik-Tick gesampelt.
 
 const ACTIONS = [
@@ -12,25 +15,29 @@ const ACTIONS = [
   'bodyRight',
   'superPunch',
   'pause',
+  'select',
   'confirm',
 ];
+
+const DOUBLE_TAP_WINDOW_TICKS = 18; // 300ms bei 60 Hz für Doppelt-Runter = Ducken
 
 export class InputManager {
   constructor(onUserGesture) {
     this.onUserGesture = onUserGesture;
 
-    // Aktuelle rohe Quellen
     this._keysDown = new Set();
-    this._touchPointers = new Map(); // pointerId -> action
-    this._touchQueued = new Set(); // Einmalige Klick-/Tap-Trigger (z. B. Canvas-Tap)
+    this._touchPointers = new Map();
+    this._touchQueued = new Set();
     this._prevHeld = this._emptyMap();
 
-    // Gamepad-Status
+    // Gamepad-Status (inkl. 8BitDo-Erkennung beim ersten Knopfdruck unter Safari)
     this.gamepadConnected = false;
     this.gamepadName = '';
-    this._gpDownHoldFrames = 0;
+    this._gpPrevDown = false;
+    this._gpDownReleaseAge = 999;
+    this._gpDuckLatch = 0;
 
-    // Ausgabe pro Tick
+    // Ausgabe pro 60-Hz-Tick
     this.held = this._emptyMap();
     this.justPressed = this._emptyMap();
     this.anyConfirm = false;
@@ -70,7 +77,7 @@ export class InputManager {
   _bindGamepadEvents() {
     window.addEventListener('gamepadconnected', (e) => {
       this.gamepadConnected = true;
-      this.gamepadName = e.gamepad?.id || 'Gamepad';
+      this.gamepadName = e.gamepad?.id || '8BitDo / Gamepad';
       this._notifyGamepadChange?.();
     });
     window.addEventListener('gamepaddisconnected', () => {
@@ -85,7 +92,6 @@ export class InputManager {
     this._notifyGamepadChange = cb;
   }
 
-  // Bindet alle Touch-Buttons mit data-action="..." verzögerungsfrei per Pointer Events
   bindTouchButtons(root) {
     const buttons = root.querySelectorAll('[data-action]');
     buttons.forEach((btn) => {
@@ -145,21 +151,24 @@ export class InputManager {
         this.gamepadName = '';
         this._notifyGamepadChange?.();
       }
-      this._gpDownHoldFrames = 0;
+      this._gpPrevDown = false;
+      this._gpDownReleaseAge = 999;
+      this._gpDuckLatch = 0;
       return state;
     }
 
     if (!this.gamepadConnected) {
       this.gamepadConnected = true;
-      this.gamepadName = pad.id || 'Gamepad';
+      this.gamepadName = pad.id || '8BitDo / Gamepad';
       this._notifyGamepadChange?.();
     }
 
-    const btn = (i) => Boolean(pad.buttons[i] && pad.buttons[i].pressed);
+    const btn = (i) => Boolean(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
     const ax0 = pad.axes[0] || 0;
     const ax1 = pad.axes[1] || 0;
     const DEAD = 0.45;
 
+    // D-Pad: deckt sowohl Standard buttons[12..15] als auch axes[0]/axes[1] ab (8BitDo Pairing-Modi!)
     const left = btn(14) || ax0 < -DEAD;
     const right = btn(15) || ax0 > DEAD;
     const up = btn(12) || ax1 < -DEAD;
@@ -168,22 +177,35 @@ export class InputManager {
     if (left) state.dodgeLeft = true;
     if (right) state.dodgeRight = true;
 
-    // Steuerkreuz Unten: kurzes Drücken = Ducken, Halten (>10 Frames) = Deckung; zusätzlich L1/R1 sofort Deckung!
-    if (down) {
-      this._gpDownHoldFrames++;
-      if (this._gpDownHoldFrames <= 10) {
-        state.duck = true;
-      } else {
-        state.guard = true;
+    // NES-Original-Mapping für Runter:
+    // Runter = Blocken (Deckung), Doppelt-Runter (innerhalb 18 Ticks) = Ducken!
+    if (this._gpDuckLatch > 0) this._gpDuckLatch--;
+    if (down && !this._gpPrevDown) {
+      if (this._gpDownReleaseAge <= DOUBLE_TAP_WINDOW_TICKS) {
+        this._gpDuckLatch = 4; // Löst Ducken aus
+        this._gpDownReleaseAge = 999;
       }
-    } else {
-      this._gpDownHoldFrames = 0;
+    } else if (!down && this._gpPrevDown) {
+      this._gpDownReleaseAge = 0;
+    } else if (!down && this._gpDownReleaseAge < 999) {
+      this._gpDownReleaseAge++;
     }
-    if (btn(4) || btn(5) || btn(6) || btn(7)) {
+    this._gpPrevDown = down;
+
+    if (this._gpDuckLatch > 0) {
+      state.duck = true;
+    } else if (down) {
+      state.guard = true;
+    }
+    // Bonus für 4-Schulter-Controller (SN30/Pro/Xbox): L1/R1 ebenfalls Deckung
+    if (btn(4) || btn(5)) {
       state.guard = true;
     }
 
-    // Schläge: NES-Mapping — A(0)/X(2) = Linker Schlag, B(1) = Rechter Schlag; Oben+Schlag = Kopf, neutral = Körper!
+    // Verbindliches NES-Original-Schlag-Mapping:
+    // B (buttons[0], Fallback X=buttons[2]) = Linker Schlag
+    // A (buttons[1]) = Rechter Schlag
+    // Oben + A/B = Kopfschlag, neutral + A/B = Körperschlag
     const punchLeft = btn(0) || btn(2);
     const punchRight = btn(1);
     if (punchLeft) {
@@ -195,23 +217,19 @@ export class InputManager {
       else state.bodyRight = true;
     }
 
-    // Y(3) oder Select(8) = ★ Super-Schlag
-    if (btn(3) || btn(8)) {
+    // Start (buttons[9]) = ★ Star-Punch im Kampf (und Start/Bestätigen im Menü)
+    // Y (buttons[3]) ebenfalls optional Star-Punch für 4-Button-Pads
+    if (btn(9) || btn(3)) {
       state.superPunch = true;
     }
+    if (btn(9) || btn(0) || btn(1)) {
+      state.confirm = true;
+    }
 
-    // Start(9) = Pause / Bestätigen
-    if (btn(9)) {
+    // Select (buttons[8]) = Zwischenrunden-Recovery / Menü-Pause
+    if (btn(8)) {
+      state.select = true;
       state.pause = true;
-      state.confirm = true;
-    }
-    if (btn(0) || btn(1)) {
-      state.confirm = true;
-    }
-
-    // Jede Gamepad-Eingabe entsperrt Audio
-    if (Object.values(state).some(Boolean)) {
-      this.onUserGesture?.();
     }
 
     return state;
@@ -227,11 +245,9 @@ export class InputManager {
     if (k.has('ArrowDown') || k.has('KeyS')) state.duck = true;
     if (k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight')) state.guard = true;
 
-    // Direkte Kopf-Tasten (U/I oder Q/E)
     if (k.has('KeyU') || k.has('KeyQ')) state.headLeft = true;
     if (k.has('KeyI') || k.has('KeyE')) state.headRight = true;
 
-    // Klassisches NES-Mapping (J/Z = links, K/X = rechts; mit Oben/W = Kopf, sonst Körper)
     if (k.has('KeyJ') || k.has('KeyZ')) {
       if (up) state.headLeft = true;
       else state.bodyLeft = true;
@@ -247,6 +263,9 @@ export class InputManager {
     }
     if (k.has('Space')) {
       state.confirm = true;
+    }
+    if (k.has('Tab') || k.has('KeyR')) {
+      state.select = true;
     }
     if (k.has('KeyP') || k.has('Escape')) {
       state.pause = true;
@@ -267,7 +286,6 @@ export class InputManager {
     return state;
   }
 
-  // Einmal pro 60-Hz-Tick aufrufen
   poll() {
     const kb = this._readKeyboard();
     const gp = this._readGamepad();

@@ -7,6 +7,8 @@ export const TEXTS = {
     edition: 'WEIHNACHTSEDITION',
     org: 'DIE LINKE • BO UNTERSCHLEISSHEIM',
     prompt: 'TIPPEN ODER START DRÜCKEN',
+    audioHint: 'EINMAL TIPPEN FÜR TON (STUMM AUS)',
+    gamepadReady: 'GAMEPAD ERKANNT!',
     subtitle: '8-BIT SOLIDARITÄTS-BOXEN',
     firstBout: 'KAMPF 1: MARX VS. MIET-HAI',
   },
@@ -51,9 +53,10 @@ export const TEXTS = {
     points: 'PUNKTE',
     roundShort: 'RD',
     exhausted: 'ERSCHÖPFT!',
-    gamepadConnected: 'GAMEPAD AKTIV',
+    gamepadConnected: 'GAMEPAD ERKANNT',
     audioOn: 'TON AN',
     audioOff: 'TON AUS',
+    tapForAudio: 'TIPPEN FÜR TON',
   },
 
   calls: {
@@ -78,6 +81,7 @@ export const TEXTS = {
     coachName: 'GENOSSE COACH',
     header: (round) => `PAUSE NACH RUNDE ${round}`,
     continuePrompt: 'TIPPEN ODER START FÜR NÄCHSTE RUNDE',
+    selectHint: 'SELECT: EXTRA-KRAFT-SCHUB!',
     tips: {
       round1: [
         'BLITZT SEINE BRILLE AUF, KOMMT DER JAB - WEICH AUS UND KONTER!',
@@ -127,8 +131,8 @@ export const TEXTS = {
     toTitle: 'ZUM TITEL',
     touchTitle: 'IPAD / TOUCH',
     touchDesc: 'LINKS: AUSWEICHEN, DUCKEN, DECKUNG • RECHTS: KOPF/KÖRPER L/R & STERN',
-    gamepadTitle: 'BLUETOOTH-GAMEPAD',
-    gamepadDesc: 'STEUERKREUZ: AUSWEICHEN/DUCKEN • OBEN+SCHLAG: KOPF • A/X: LINKS • B: RECHTS • Y/SELECT: STERN • L1/R1: DECKUNG • START: PAUSE',
+    gamepadTitle: '8BITDO / BLUETOOTH-GAMEPAD (NES-MAPPING)',
+    gamepadDesc: 'D-PAD: ◄/► AUSWEICHEN • ▼ BLOCKEN • 2×▼ DUCKEN • ▲+A/B KOPF • B LINKS • A RECHTS • START ★ SUPER-SCHLAG • SELECT PAUSE / PAUSEN-SCHUB',
     keyboardTitle: 'TASTATUR (TEST)',
     keyboardDesc: 'A/D ODER PFEILE L/R: AUSWEICHEN • S/UNTEN: DUCKEN • LEERTASTE: DECKUNG • J/K: KÖRPER L/R • U/I (ODER OBEN+J/K): KOPF L/R • ENTER: STERN • P: PAUSE',
   },

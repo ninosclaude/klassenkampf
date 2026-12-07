@@ -1164,6 +1164,8 @@ export class BoxingEngine {
     // Zwischenrunde (Corner Screen)
     this.phase = PHASE.BETWEEN_ROUNDS;
     this.phaseTimer = 0;
+    this.cornerBonusUsed = false;
+    this.audio?.setMusic('corner');
 
     // Passenden deutschen Trainer-Tipp auswählen
     const tips = TEXTS.corner.tips;
@@ -1183,6 +1185,15 @@ export class BoxingEngine {
 
   _tickBetweenRounds(input) {
     this.phaseTimer++;
+    // Klassisches NES-Select-Recovery in der Rundenpause (einmal pro Pause!)
+    if (!this.cornerBonusUsed && input.justPressed.select) {
+      this.cornerBonusUsed = true;
+      this.player.hp = Math.min(MAX_HP, this.player.hp + 16);
+      this.player.hearts = Math.min(MAX_HEARTS, this.player.hearts + 5);
+      this._setCallout('SOLIDAR-SCHUB! +KRAFT', '#60ff80', 60);
+      this.audio?.playStarGet();
+      return;
+    }
     if (this.phaseTimer > 45 && input.anyConfirm) {
       this.audio?.playMenuSelect();
       this._beginRound(this.round + 1);
@@ -1211,6 +1222,10 @@ export class BoxingEngine {
 
   _tickResult(input) {
     this.phaseTimer++;
+    if (this.phaseTimer > 45 && input.justPressed.select) {
+      this.returnToTitle();
+      return;
+    }
     if (this.phaseTimer > 50 && input.anyConfirm) {
       this.startNewMatch();
     }

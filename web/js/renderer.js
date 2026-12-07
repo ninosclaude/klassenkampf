@@ -59,14 +59,33 @@ function outlinedRect(ctx, x, y, w, h, fill, border = C.black) {
 export class RetroRenderer {
   constructor(canvas, assets) {
     this.canvas = canvas;
-    this.canvas.width = LOGICAL_W;
-    this.canvas.height = LOGICAL_H;
-    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.displayCtx = canvas.getContext('2d', { alpha: false });
+    this.displayCtx.imageSmoothingEnabled = false;
+
+    // Internes 256x240-Logik-Canvas; wird mit devicePixelRatio ganzzahlig scharf geblittet (2x Retina!)
+    this.buffer = document.createElement('canvas');
+    this.buffer.width = LOGICAL_W;
+    this.buffer.height = LOGICAL_H;
+    this.ctx = this.buffer.getContext('2d', { alpha: false });
     this.ctx.imageSmoothingEnabled = false;
+
     this.assets = assets;
   }
 
-  render(engine) {
+  setDisplaySize(cssW, cssH, dpr = window.devicePixelRatio || 1) {
+    const scaleDpr = Math.max(1, Math.round(dpr));
+    this.canvas.style.width = `${cssW}px`;
+    this.canvas.style.height = `${cssH}px`;
+    const backingW = Math.max(LOGICAL_W, Math.round(cssW * scaleDpr));
+    const backingH = Math.max(LOGICAL_H, Math.round(cssH * scaleDpr));
+    if (this.canvas.width !== backingW || this.canvas.height !== backingH) {
+      this.canvas.width = backingW;
+      this.canvas.height = backingH;
+    }
+    this.displayCtx.imageSmoothingEnabled = false;
+  }
+
+  render(engine, uiState = {}) {
     const ctx = this.ctx;
     ctx.imageSmoothingEnabled = false;
 
@@ -81,7 +100,7 @@ export class RetroRenderer {
 
     switch (engine.phase) {
       case PHASE.TITLE:
-        this._renderTitle(ctx, engine);
+        this._renderTitle(ctx, engine, uiState);
         break;
       case PHASE.INTRO:
         this._renderIntro(ctx, engine);
@@ -106,19 +125,37 @@ export class RetroRenderer {
     }
 
     ctx.restore();
+
+    // Scharfer Nearest-Neighbor-Blit aufs Retina-Canvas
+    this.displayCtx.imageSmoothingEnabled = false;
+    this.displayCtx.drawImage(
+      this.buffer,
+      0, 0, LOGICAL_W, LOGICAL_H,
+      0, 0, this.canvas.width, this.canvas.height
+    );
   }
 
   // ---- TITELBILD ----
 
-  _renderTitle(ctx, engine) {
+  _renderTitle(ctx, engine, uiState = {}) {
     if (this.assets.images.title) {
       ctx.drawImage(this.assets.images.title, 0, 0, LOGICAL_W, LOGICAL_H);
       this._drawSnow(ctx, engine);
-      // Blinkender Start-Prompt genau im freien Bereich zwischen Portrait und Ortsverein-Banner
+
+      // Blinkender Start-Prompt genau im freien Bereich (y=150..182)
       if (Math.floor(engine.tickCount / 26) % 2 === 0) {
-        outlinedRect(ctx, 28, 156, 200, 14, '#0c1430', C.gold);
-        drawPixelText(ctx, TEXTS.title.prompt, 128, 160, C.gold, { align: 'center' });
+        outlinedRect(ctx, 28, 152, 200, 13, '#0c1430', C.gold);
+        drawPixelText(ctx, TEXTS.title.prompt, 128, 155, C.gold, { align: 'center', shadow: null });
       }
+
+      // Status-Zeile im freien Streifen darunter (Gamepad erkannt ODER Safari-Ton-Hinweis)
+      if (uiState.gamepadConnected) {
+        outlinedRect(ctx, 56, 169, 144, 11, '#0c2818', '#50ff80');
+        drawPixelText(ctx, TEXTS.title.gamepadReady, 128, 171, '#70ff98', { align: 'center', shadow: null });
+      } else if (!uiState.audioReady && !uiState.audioMuted) {
+        drawPixelText(ctx, TEXTS.title.audioHint, 128, 171, '#a8dcff', { align: 'center' });
+      }
+
       drawPixelText(ctx, TEXTS.title.firstBout, 128, 226, '#142048', { align: 'center', shadow: null });
       return;
     }
@@ -216,14 +253,21 @@ export class RetroRenderer {
     drawWrappedPixelText(ctx, engine.cornerTip, 100, 62, 130, C.white, { lineHeight: 9 });
 
     // Status-Balken Erholung
-    outlinedRect(ctx, 20, 122, 216, 48, '#0c1224', C.hudBorder);
-    drawPixelText(ctx, `MARX KRAFT: ${Math.round((engine.player.hp / MAX_HP) * 100)}%   ♥ ${engine.player.hearts}`, 30, 132, '#60ff80');
-    drawPixelText(ctx, `MIET-HAI:   ${Math.round((engine.opp.hp / MAX_HP) * 100)}%`, 30, 146, '#ff8070');
-    drawPixelText(ctx, `PUNKTE: ${engine.score}`, 30, 158, C.gold);
+    outlinedRect(ctx, 20, 122, 216, 52, '#0c1224', C.hudBorder);
+    drawPixelText(ctx, `MARX KRAFT: ${Math.round((engine.player.hp / MAX_HP) * 100)}%   ♥ ${engine.player.hearts}`, 30, 129, '#60ff80');
+    drawPixelText(ctx, `MIET-HAI:   ${Math.round((engine.opp.hp / MAX_HP) * 100)}%`, 30, 141, '#ff8070');
+    drawPixelText(ctx, `PUNKTE: ${engine.score}`, 30, 153, C.gold);
+    if (!engine.cornerBonusUsed) {
+      drawPixelText(ctx, TEXTS.corner.selectHint, 30, 164, '#90dcff');
+    }
+
+    if (engine.callout) {
+      drawPixelText(ctx, engine.callout.text, 128, 179, engine.callout.color, { align: 'center', outline: true });
+    }
 
     if (Math.floor(engine.tickCount / 22) % 2 === 0) {
-      outlinedRect(ctx, 16, 188, 224, 16, '#142438', '#60ff80');
-      drawPixelText(ctx, TEXTS.corner.continuePrompt, 128, 193, '#60ff80', { align: 'center' });
+      outlinedRect(ctx, 16, 196, 224, 16, '#142438', '#60ff80');
+      drawPixelText(ctx, TEXTS.corner.continuePrompt, 128, 201, '#60ff80', { align: 'center' });
     }
   }
 
@@ -496,28 +540,24 @@ export class RetroRenderer {
     const baseY = 200;
 
     // Zuerst externes Sprite von design.art prüfen!
+    // Hinweis design.art (Commit ed55c07): Strike-Reichweite und Telegraph-Glints/Flashes
+    // sind bereits exakt in die Sprites eingebrannt — kein doppeltes dy/Glint im Code!
     const frameName = engine.getOpponentFrameName();
     let dx = 0;
     let dy = 0;
     if (o.state === OPP_STATE.HIT) {
-      dx = o.hitSide === 'left' ? 7 : -7;
-      dy = o.hitZone === 'head' ? -3 : 3;
-    } else if (o.state === OPP_STATE.STRIKE) {
-      dy = 10;
+      dx = o.hitSide === 'left' ? 5 : -5;
     } else if (o.state === OPP_STATE.STUNNED) {
-      dx = Math.round(Math.sin(engine.tickCount * 0.45) * 4);
+      dx = Math.round(Math.sin(engine.tickCount * 0.45) * 3);
     } else if (o.state === OPP_STATE.KD_FALL) {
       const t = 1 - o.stateTimer / 36;
-      dx = Math.round(t * 14);
-      dy = Math.round(t * 10);
+      dx = Math.round(t * 10);
+      dy = Math.round(t * 6);
     }
 
     if (this.assets.drawSprite(ctx, 'miet-hai', frameName, baseX, baseY, { dx, dy })) {
-      if (o.state === OPP_STATE.TELEGRAPH && o.telegraphFlash) {
-        this._drawTelegraphGlint(ctx, baseX + 16, baseY - 96, engine.tickCount);
-      }
       if (o.state === OPP_STATE.STUNNED) {
-        this._drawStunStars(ctx, baseX, baseY - 118, engine.tickCount);
+        this._drawStunStars(ctx, baseX, baseY - 144, engine.tickCount);
       }
       return;
     }
@@ -694,28 +734,35 @@ export class RetroRenderer {
     const baseX = 128;
     const baseY = 239;
 
+    // Hinweis design.art (Commit ed55c07): Dodges (±17px), Duck und Punch-Lunge nach oben
+    // sind direkt in marx.png eingebrannt -> kein doppeltes Verschieben bei geladenem Sprite!
+    let spriteDx = 0;
+    let spriteDy = 0;
+    if (p.state === PLAYER_STATE.HIT) {
+      spriteDx = Math.round(Math.sin(engine.tickCount * 1.1) * 4);
+    }
+
+    const frameName = engine.getPlayerFrameName();
+    const alpha = (p.state === PLAYER_STATE.EXHAUSTED && Math.floor(engine.tickCount / 8) % 2 === 0) ? 0.72 : 1;
+
+    if (this.assets.drawSprite(ctx, 'marx', frameName, baseX, baseY, { dx: spriteDx, dy: spriteDy, alpha })) {
+      return;
+    }
+
+    // Fallback-Offsets nur für prozedurale Platzhalter
     let dx = 0;
     let dy = 0;
-    if (p.state === PLAYER_STATE.DODGE_LEFT) dx = -22;
-    else if (p.state === PLAYER_STATE.DODGE_RIGHT) dx = 22;
-    else if (p.state === PLAYER_STATE.DUCK) dy = 10;
+    if (p.state === PLAYER_STATE.DODGE_LEFT) dx = -28;
+    else if (p.state === PLAYER_STATE.DODGE_RIGHT) dx = 28;
+    else if (p.state === PLAYER_STATE.DUCK) dy = 14;
     else if (p.state === PLAYER_STATE.HIT) {
       dx = Math.round(Math.sin(engine.tickCount * 1.1) * 5);
       dy = 5;
     } else if (p.state === PLAYER_STATE.PUNCH_ACTIVE) {
       dy = -8;
       dx = p.punchSide === 'left' ? -5 : 5;
-    } else if (p.state === PLAYER_STATE.SUPER_WINDUP) {
-      dy = 6;
     } else if (p.state === PLAYER_STATE.SUPER_ACTIVE) {
       dy = -16;
-    }
-
-    const frameName = engine.getPlayerFrameName();
-    const alpha = (p.state === PLAYER_STATE.EXHAUSTED && Math.floor(engine.tickCount / 8) % 2 === 0) ? 0.72 : 1;
-
-    if (this.assets.drawSprite(ctx, 'marx', frameName, baseX, baseY, { dx, dy, alpha })) {
-      return;
     }
 
     // Prozeduraler 1987-NES-Platzhalter für KARL MARX (Rückansicht)
