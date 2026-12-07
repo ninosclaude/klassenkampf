@@ -259,7 +259,7 @@ export class RetroRenderer {
         : (engine.tournamentMode
           ? `TURNIER: ALLE ${totalOpps} GEGNER NACHEINANDER!`
           : `KAMPF ${selIdx + 1}/${totalOpps}: MARX VS. ${selText.name}`);
-      drawPixelText(ctx, footerText, 128, 226, '#142048', { align: 'center', shadow: null });
+      drawPixelText(ctx, footerText, 128, 229, '#142048', { align: 'center', shadow: null });
     }
   }
 
@@ -422,9 +422,11 @@ export class RetroRenderer {
       drawPixelText(ctx, engine.quoteBanner.text, 128, 42, isMarx ? '#ffe898' : C.white, { align: 'center', shadow: null });
     }
 
-    // 7. Callout (KONTER!, STERN!, RUNDE 1, K.O.!, ZEIT UM!) — hoch platziert, verdeckt niemals das Gesicht!
+    // 7. Callout (KONTER!, STERN!, RUNDE 1, K.O.!, ZEIT UM!) — bei aktivem Spruchband ab y=56, nie überlappend!
     if (engine.callout) {
-      const y = 52 - Math.min(4, Math.floor((engine.callout.maxTimer - engine.callout.timer) * 0.2));
+      const baseCallY = canShowQuote ? 56 : 52;
+      const lift = canShowQuote ? 0 : Math.min(4, Math.floor((engine.callout.maxTimer - engine.callout.timer) * 0.2));
+      const y = baseCallY - lift;
       drawPixelText(ctx, engine.callout.text, 128, y, engine.callout.color, {
         scale: engine.callout.text.length <= 9 ? 2 : 1,
         align: 'center',
