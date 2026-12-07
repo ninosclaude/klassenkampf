@@ -236,11 +236,12 @@ def portrait_trainer(s=1.0, bg='g'):
 
 
 def border(l, c1='W', c2='K'):
+    """2px frame in raw array coordinates (independent of anchor and geometry scale)."""
+    from px import IDX as _I
     h, w = l.a.shape
-    l.rect(0, 0, w - 1, 0, c2); l.rect(0, h - 1, w - 1, h - 1, c2)
-    l.rect(0, 0, 0, h - 1, c2); l.rect(w - 1, 0, w - 1, h - 1, c2)
-    l.rect(1, 1, w - 2, 1, c1); l.rect(1, h - 2, w - 2, h - 2, c1)
-    l.rect(1, 1, 1, h - 2, c1); l.rect(w - 2, 1, w - 2, h - 2, c1)
+    l.a[0, :] = l.a[h - 1, :] = l.a[:, 0] = l.a[:, w - 1] = _I[c2]
+    l.a[1, 1:w - 1] = l.a[h - 2, 1:w - 1] = _I[c1]
+    l.a[1:h - 1, 1] = l.a[1:h - 1, w - 2] = _I[c1]
     return l
 
 

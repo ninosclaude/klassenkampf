@@ -62,6 +62,15 @@ y 100..239  floor: flat blue, NO pattern
   - Uppercut: crouches, glove low, **whole body flashes pale** (alternate `uppercut_telegraph_1/2`)
 - Suggested alternation: 100 ms per tell frame, plus a matching tell sound effect.
 
+**Opponents #2–4** (same rig `tools/art/boxer.py`, same frame IDs and tell rules as the Miet-Hai):
+| ID | Silhouette | Glint tell (jab/hook) | Flash tell (uppercut) |
+|---|---|---|---|
+| `baron-monopol` | white baroque wig with holly, pear belly, blue order sash, ermine waistband, purple velvet gloves, **clean-shaven, no top hat/monocle/tailcoat** | eyes wide + gold gleam | body pale, sash turns light blue |
+| `bonus-bot` | grey box head, LED visor, antenna bulb, collar + red tie on a metal chest, green gloves | visor shows **€ €**, bulb gold | metal turns white, gloves gold |
+| `blech-baron` | bucket helmet with eye slit, red/white plume, curled brown circus moustache, breastplate + pauldrons, metal gloves | **eye slit glows gold** | metal + skin white |
+
+Portraits: `portraits.json` → `marx, miet_hai, trainer, baron_monopol, bonus_bot, blech_baron`.
+
 ## 6. HUD (own layout, not the NES pixel layout)
 Three panels (white frame on black): **left** heart + star stacked, **centre** mini heads + 2 bars (Marx red, opponent gold) + points line, **right** timer + round. No text in the image; dev.build renders numbers and labels with `font5x7.png` into the slots from `hud.json`.
 

@@ -13,7 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image  # noqa: E402
-import marx, miethai, scene  # noqa: E402
+import marx, miethai, scene, opponents, boxer  # noqa: E402
 from px import anchored_frame, reanchor_floor, pack, FONT, FONT_CHARS, Layer  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'web', 'assets'))
@@ -48,12 +48,18 @@ def main():
           'Anchor (128,200). Tells: jab=glasses lift+glint; hook=arm far back, alternate hook_telegraph_1/2; '
           'uppercut=crouch, alternate uppercut_telegraph_1/2 (body flash). hit_flash optional.'))
 
+    for key, (look, pkey, _) in opponents.ALL.items():
+        F = opponents.frames(key); reanchor_floor(F['kd_down'])
+        print(key, write_sheet(key, F, 'Anchor (128,200). Same frame IDs and tell rules as miet-hai.'))
+
     scene.ring().to_image().save(os.path.join(OUT, 'ring.png'))
     scene.title().to_image().save(os.path.join(OUT, 'title.png'))
 
     # portraits 48x48 incl. 2px frame
     ports = {'marx': scene.portrait_marx(), 'miet_hai': scene.portrait_miethai(),
              'trainer': scene.portrait_trainer()}
+    for key, (look, pkey, (bg, stripe)) in opponents.ALL.items():
+        ports[pkey] = boxer.portrait(look, bg, stripe)
     sheet = Image.new('RGBA', (48 * len(ports), 48), (0, 0, 0, 0))
     pj = {'image': 'portraits.png', 'frames': {}}
     for i, (k, p) in enumerate(ports.items()):
