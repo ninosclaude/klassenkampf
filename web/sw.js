@@ -1,5 +1,5 @@
 // Klassenkampf — Weihnachtsedition Service Worker (Network-First mit Offline-Cache)
-const CACHE_NAME = 'klassenkampf-v1';
+const CACHE_NAME = 'klassenkampf-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './css/style.css',
   './js/main.js',
   './js/engine.js',
+  './js/opponents.js',
   './js/renderer.js',
   './js/audio.js',
   './js/input.js',

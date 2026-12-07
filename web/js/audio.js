@@ -67,6 +67,72 @@ const FIGHT_TRACK = {
   drums: ['K', 'H', 'S', 'H', 'K', 'K', 'S', 'H'],
 };
 
+// Bonus-Bot Kampf-Theme: Elektronisch-knackiges 8-Bit-Staccato (eigene Komposition)
+const FIGHT_BOT_TRACK = {
+  stepMs: 108,
+  lead: [
+    ['C5', 1], ['E5', 1], ['G5', 1], ['E5', 1], ['A4', 1], ['C5', 1], ['E5', 1], ['C5', 1],
+    ['F4', 1], ['A4', 1], ['C5', 1], ['A4', 1], ['G4', 2], ['B4', 2],
+    ['C5', 1], ['G5', 1], ['E5', 1], ['C5', 1], ['D5', 1], ['F5', 1], ['A5', 1], ['F5', 1],
+    ['G5', 2], ['E5', 1], ['D5', 1], ['C5', 4],
+  ],
+  harmony: [
+    ['G4', 2], ['C5', 2], ['E4', 2], ['A4', 2],
+    ['F4', 2], ['A4', 2], ['G4', 4],
+  ],
+  bass: [
+    ['C3', 1], ['C3', 1], ['G3', 2], ['A2', 1], ['A2', 1], ['E3', 2],
+    ['F3', 1], ['F3', 1], ['C3', 2], ['G2', 1], ['B2', 1], ['D3', 2],
+  ],
+  drums: ['K', 'H', 'S', 'H', 'K', 'H', 'S', 'S'],
+};
+
+// Baron Monopol Kampf-Theme: Pompöser 8-Bit-Barock-Marsch (eigene Komposition)
+const FIGHT_BARON_TRACK = {
+  stepMs: 126,
+  lead: [
+    ['D5', 2], ['A4', 1], ['D5', 1], ['F5', 2], ['E5', 2],
+    ['D5', 2], ['C5', 1], ['Bb4', 1], ['A4', 4],
+    ['G4', 2], ['Bb4', 2], ['D5', 2], ['C5', 2],
+    ['Bb4', 1], ['A4', 1], ['G4', 1], ['A4', 1], ['D4', 4],
+  ],
+  harmony: [
+    ['F4', 2], ['F4', 2], ['A4', 2], ['G4', 2],
+    ['F4', 2], ['E4', 2], ['E4', 4],
+    ['D4', 2], ['G4', 2], ['Bb4', 2], ['A4', 2],
+    ['G4', 2], ['E4', 2], ['F4', 4],
+  ],
+  bass: [
+    ['D3', 2], ['A3', 2], ['D3', 2], ['A3', 2],
+    ['D3', 2], ['C3', 2], ['A2', 2], ['A3', 2],
+    ['G2', 2], ['D3', 2], ['G2', 2], ['A2', 2],
+    ['Bb2', 2], ['A2', 2], ['D3', 4],
+  ],
+  drums: ['K', null, 'H', 'K', 'S', null, 'H', 'H'],
+};
+
+// Blech-Baron Boss-Theme: Dramatische 8-Bit-Final-Hymne (eigene Komposition)
+const FIGHT_BOSS_TRACK = {
+  stepMs: 102,
+  lead: [
+    ['A4', 2], ['A4', 1], ['C5', 1], ['E5', 2], ['D5', 2],
+    ['C5', 2], ['B4', 1], ['A4', 1], ['Gs4' in NOTE_FREQ ? 'Gs4' : 'Ab4', 4],
+    ['A4', 2], ['C5', 2], ['E5', 2], ['G5', 2],
+    ['F5', 2], ['E5', 2], ['D5', 2], ['E5', 2],
+    ['A5', 2], ['G5', 1], ['F5', 1], ['E5', 2], ['C5', 2],
+    ['D5', 2], ['B4', 2], ['A4', 4],
+  ],
+  harmony: [
+    ['E4', 2], ['A4', 2], ['C5', 2], ['B4', 2],
+    ['A4', 2], ['E4', 2], ['E4', 4],
+  ],
+  bass: [
+    ['A2', 1], ['A2', 1], ['A3', 2], ['G2', 1], ['G2', 1], ['G3', 2],
+    ['F2' in NOTE_FREQ ? 'F2' : 'F3', 1], ['F3', 1], ['C3', 2], ['E3', 1], ['E3', 1], ['B2', 2],
+  ],
+  drums: ['K', 'H', 'S', 'K', 'K', 'H', 'S', 'H'],
+};
+
 // Zwischenrunden-Jingle: Lockerer, aufmunternder 8-Bit-Corner-Groove (eigene Komposition)
 const CORNER_TRACK = {
   stepMs: 150,
@@ -88,6 +154,9 @@ const CORNER_TRACK = {
 const TRACKS = {
   title: TITLE_TRACK,
   fight: FIGHT_TRACK,
+  fightBot: FIGHT_BOT_TRACK,
+  fightBaron: FIGHT_BARON_TRACK,
+  fightBoss: FIGHT_BOSS_TRACK,
   corner: CORNER_TRACK,
 };
 
@@ -254,7 +323,7 @@ export class RetroAudio {
     const t = TRACKS[this.currentMusic];
     if (!t) return;
 
-    const isFight = this.currentMusic === 'fight';
+    const isFight = this.currentMusic.startsWith('fight');
     const leadState = { idx: 0, wait: 0 };
     const harmState = { idx: 0, wait: 0 };
     const bassState = { idx: 0, wait: 0 };
@@ -351,12 +420,38 @@ export class RetroAudio {
     this._noise(0, 0.15, 0.34, 600);
   }
 
+  playArmorClang() {
+    // Metallisches Blechhelm-Klirren bei Blech-Baron
+    this._tone('square', 1420, 0, 0.09, 0.24, 980);
+    this._tone('square', 1940, 0, 0.07, 0.16, 1320);
+    this._noise(0, 0.05, 0.16, 3600);
+  }
+
   playTelegraph(kind) {
     if (kind === 'jab') {
       this._tone('square', 980, 0, 0.06, 0.28, 1340);
     } else if (kind === 'hook') {
       this._tone('square', 660, 0, 0.07, 0.28);
       this._tone('square', 1060, 0.075, 0.09, 0.3);
+    } else if (kind === 'calcBeep') {
+      // Bonus-Bot: knackiges Taschenrechner-Piepen!
+      this._tone('square', 1320, 0, 0.04, 0.28);
+      this._tone('square', 1760, 0.048, 0.05, 0.28);
+    } else if (kind === 'calcDouble') {
+      // Bonus-Bot: dreifaches Rechen-Piepen vor schwerem Haken!
+      this._tone('square', 1046, 0, 0.04, 0.28);
+      this._tone('square', 1320, 0.045, 0.04, 0.28);
+      this._tone('square', 1760, 0.09, 0.07, 0.32);
+    } else if (kind === 'baronSweep') {
+      // Baron Monopol: tiefer fallender Warn-Gong für Erbschaftswelle (DUCKEN!)
+      this._tone('square', 880, 0, 0.09, 0.28, 440);
+      this._tone('triangle', 440, 0.06, 0.14, 0.3, 220);
+    } else if (kind === 'bossAlarm') {
+      // Blech-Baron: schneidender 4-Ton-Feudal-Alarm!
+      this._tone('square', 660, 0, 0.045, 0.3);
+      this._tone('square', 990, 0.05, 0.045, 0.3);
+      this._tone('square', 1320, 0.10, 0.045, 0.3);
+      this._tone('square', 1760, 0.15, 0.09, 0.34);
     } else {
       this._tone('square', 520, 0, 0.055, 0.28);
       this._tone('square', 780, 0.06, 0.055, 0.28);

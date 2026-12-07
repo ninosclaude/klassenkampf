@@ -5,7 +5,13 @@
 import { BoxingEngine, PHASE, TICK_HZ } from './engine.js';
 import { RetroAudio } from './audio.js';
 import { AssetStore } from './assets.js';
-import { RetroRenderer, LOGICAL_W, LOGICAL_H } from './renderer.js';
+import {
+  RetroRenderer,
+  LOGICAL_W,
+  LOGICAL_H,
+  TITLE_CARD_RECTS,
+  TITLE_MODE_RECT,
+} from './renderer.js';
 import { InputManager } from './input.js';
 import { TEXTS } from './texts.js';
 
@@ -40,6 +46,7 @@ async function boot() {
   const gpBadge = document.getElementById('gamepad-badge');
   const pauseModal = document.getElementById('pause-modal');
   const resultBar = document.getElementById('result-actions');
+  const nextOppBtn = document.getElementById('btn-next-opp');
 
   const audio = new RetroAudio();
   const assets = new AssetStore('./assets');
@@ -55,9 +62,41 @@ async function boot() {
   window.addEventListener('pointerdown', unlockOnce, { passive: true });
   window.addEventListener('click', unlockOnce, { passive: true });
 
-  // Canvas-Tap für Titel / Intro / Zwischenrunde / Ergebnis
+  // Canvas-Tap: Auf dem Titelscreen direktes Antippen der 4 Gegner-Portraits & des Modus-Schalters!
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    audio.unlock();
+
+    if (engine.phase === PHASE.TITLE) {
+      const rect = canvas.getBoundingClientRect();
+      const lx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * LOGICAL_W;
+      const ly = ((e.clientY - rect.top) / Math.max(1, rect.height)) * LOGICAL_H;
+
+      // 1. Direkt auf eines der 4 Gegner-Portraits getippt?
+      for (const card of TITLE_CARD_RECTS) {
+        if (lx >= card.x - 3 && lx <= card.x + card.w + 3 && ly >= card.y - 3 && ly <= card.y + card.h + 4) {
+          engine.tournamentMode = false;
+          if (engine.selectedOpponentIndex === card.index) {
+            engine.startNewMatch(card.id);
+          } else {
+            engine.selectOpponentByIndex(card.index);
+          }
+          return;
+        }
+      }
+
+      // 2. Modus-Schalter (Einzelkampf <-> Turnier 1-4)?
+      const mr = TITLE_MODE_RECT;
+      if (lx >= mr.x && lx <= mr.x + mr.w && ly >= mr.y - 2 && ly <= mr.y + mr.h + 2) {
+        engine.toggleTournamentMode();
+        return;
+      }
+
+      // 3. Sonst Kampf mit ausgewähltem Gegner / Turnier starten
+      engine.startNewMatch();
+      return;
+    }
+
     input.triggerCanvasTap();
   }, { passive: false });
 
@@ -132,9 +171,16 @@ async function boot() {
     engine.returnToTitle();
   }, { passive: false });
 
+  nextOppBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.unlock();
+    engine.startNextOpponent();
+  }, { passive: false });
+
   document.getElementById('btn-rematch').addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    engine.startNewMatch();
+    audio.unlock();
+    engine.startNewMatch(engine.oppConfig.id, engine.tournamentMode && !engine.result?.isTournamentChampion);
   }, { passive: false });
 
   document.getElementById('btn-result-title').addEventListener('pointerdown', (e) => {
@@ -183,6 +229,8 @@ async function boot() {
       pauseModal.classList.toggle('is-open', engine.paused);
     }
     resultBar.classList.toggle('is-visible', engine.phase === PHASE.RESULT);
+    const showNext = Boolean(engine.phase === PHASE.RESULT && engine.result?.nextOppId && engine.result?.playerWon);
+    nextOppBtn.style.display = showNext ? '' : 'none';
 
     // Safari-Audio-Unlock-Pill nur zeigen, wenn Spieler (z.B. per Gamepad) schon im Spiel ist,
     // Audio aber noch auf eine erste Bildschirm-Berührung wartet
@@ -196,20 +244,25 @@ async function boot() {
     new Promise((r) => setTimeout(r, 400)),
   ]);
 
-  // Optionaler QA-/Vorschau-Shortcut (?preview=fight|intro|corner|win)
-  const previewMode = new URLSearchParams(window.location.search).get('preview');
+  // Optionaler QA-/Vorschau-Shortcut (?preview=fight|intro|corner|win&opp=miet-hai|bonus-bot|baron-monopol|blech-baron)
+  const params = new URLSearchParams(window.location.search);
+  const previewMode = params.get('preview');
+  const previewOpp = params.get('opp');
+  if (previewOpp) {
+    engine.selectOpponentById(previewOpp);
+  }
   if (previewMode === 'fight') {
-    engine.startNewMatch();
+    engine.startNewMatch(previewOpp || null);
     engine.phase = PHASE.FIGHT;
     engine.player.stars = 1;
   } else if (previewMode === 'intro') {
-    engine.startNewMatch();
+    engine.startNewMatch(previewOpp || null);
   } else if (previewMode === 'corner') {
-    engine.startNewMatch();
+    engine.startNewMatch(previewOpp || null);
     engine.phase = PHASE.BETWEEN_ROUNDS;
-    engine.cornerTip = TEXTS.corner.tips.round1[0];
+    engine.cornerTip = engine.getCurrentOpponentText().coachTips.round1[0];
   } else if (previewMode === 'win') {
-    engine.startNewMatch();
+    engine.startNewMatch(previewOpp || null);
     engine.score = 12450;
     engine.totalOppKDs = 3;
     engine.starsUsed = 2;

@@ -5,10 +5,23 @@
 
 import { PHASE, PLAYER_STATE, OPP_STATE, MAX_HP } from './engine.js';
 import { TEXTS } from './texts.js';
+import { OPPONENT_ORDER, getOpponentConfig } from './opponents.js';
 import { drawPixelText, drawWrappedPixelText } from './font.js';
 
 export const LOGICAL_W = 256;
 export const LOGICAL_H = 240;
+
+// Exakte 1:1 48x48 Portrait-Hitboxen auf dem Titelscreen (für Direkt-Tap am iPad)
+export const TITLE_CARD_RECTS = OPPONENT_ORDER.map((id, i) => ({
+  id,
+  index: i,
+  x: 14 + i * 58,
+  y: 72,
+  w: 48,
+  h: 48,
+}));
+export const TITLE_MODE_RECT = { x: 46, y: 135, w: 164, h: 13 };
+export const TITLE_START_RECT = { x: 24, y: 152, w: 208, h: 16 };
 
 const C = {
   bgNight: '#0c1430',
@@ -135,79 +148,123 @@ export class RetroRenderer {
     );
   }
 
-  // ---- TITELBILD ----
+  // ---- TITELBILD MIT 4-GEGNER-AUSWAHL & TURNIER-MODUS ----
 
   _renderTitle(ctx, engine, uiState = {}) {
     if (this.assets.images.title) {
       ctx.drawImage(this.assets.images.title, 0, 0, LOGICAL_W, LOGICAL_H);
+      // Mittelbereich (y=68..182) sauber abdunkeln, damit die 4 Gegner-Portraits knackscharf stehen
+      rect(ctx, 4, 67, LOGICAL_W - 8, 114, '#0c1538');
       this._drawSnow(ctx, engine);
-
-      // Blinkender Start-Prompt genau im freien Bereich (y=150..182)
-      if (Math.floor(engine.tickCount / 26) % 2 === 0) {
-        outlinedRect(ctx, 28, 152, 200, 13, '#0c1430', C.gold);
-        drawPixelText(ctx, TEXTS.title.prompt, 128, 155, C.gold, { align: 'center', shadow: null });
-      }
-
-      // Status-Zeile im freien Streifen darunter (Gamepad erkannt ODER Safari-Ton-Hinweis)
-      if (uiState.gamepadConnected) {
-        outlinedRect(ctx, 56, 169, 144, 11, '#0c2818', '#50ff80');
-        drawPixelText(ctx, TEXTS.title.gamepadReady, 128, 171, '#70ff98', { align: 'center', shadow: null });
-      } else if (!uiState.audioReady && !uiState.audioMuted) {
-        drawPixelText(ctx, TEXTS.title.audioHint, 128, 171, '#a8dcff', { align: 'center' });
-      }
-
-      drawPixelText(ctx, TEXTS.title.firstBout, 128, 226, '#142048', { align: 'center', shadow: null });
-      return;
+    } else {
+      rect(ctx, 0, 0, LOGICAL_W, LOGICAL_H, C.bgNight);
+      this._drawSnow(ctx, engine);
+      this._drawFairyLightBorder(ctx, engine.tickCount);
+      drawPixelText(ctx, TEXTS.title.main, 128, 16, '#f02830', { scale: 2, align: 'center', outline: true, shadow: '#000000' });
+      outlinedRect(ctx, 40, 38, 176, 13, C.gold, C.black);
+      drawPixelText(ctx, `★ ${TEXTS.title.edition} ★`, 128, 41, '#7a1016', { align: 'center', shadow: null });
+      outlinedRect(ctx, 18, 186, 220, 15, C.apronRed, C.white);
+      drawPixelText(ctx, TEXTS.title.org, 128, 190, C.white, { align: 'center' });
     }
 
-    rect(ctx, 0, 0, LOGICAL_W, LOGICAL_H, C.bgNight);
-    this._drawSnow(ctx, engine);
-    this._drawFairyLightBorder(ctx, engine.tickCount);
+    // 4 auswählbare Gegner-Portraits (1:1 native 48x48 Pixel-Art)
+    const pulse = Math.floor(engine.tickCount / 14) % 2 === 0;
+    const selIdx = engine.selectedOpponentIndex;
 
-    // Titel-Kopf
-    drawPixelText(ctx, TEXTS.title.main, 128, 22, '#f02830', { scale: 2, align: 'center', outline: true, shadow: '#000000' });
+    TITLE_CARD_RECTS.forEach((card) => {
+      const cfg = getOpponentConfig(card.id);
+      const isSelected = card.index === selIdx;
+      const borderCol = isSelected ? (pulse ? C.gold : C.white) : '#384c78';
+      // Rahmen
+      if (isSelected) {
+        rect(ctx, card.x - 2, card.y - 2, card.w + 4, card.h + 4, borderCol);
+      } else {
+        rect(ctx, card.x - 1, card.y - 1, card.w + 2, card.h + 2, borderCol);
+      }
 
-    // Goldenes Weihnachtsedition-Band
-    outlinedRect(ctx, 40, 42, 176, 13, C.gold, C.black);
-    drawPixelText(ctx, `★ ${TEXTS.title.edition} ★`, 128, 45, '#7a1016', { align: 'center', shadow: null });
+      // Portrait zeichnen
+      if (!this.assets.drawSprite(ctx, 'portraits', cfg.portraitKey, card.x + 24, card.y + 24, { centerY: true })) {
+        rect(ctx, card.x, card.y, card.w, card.h, '#1d2b58');
+        drawPixelText(ctx, String(card.index + 1), card.x + 24, card.y + 20, C.gold, { align: 'center' });
+      }
 
-    drawPixelText(ctx, TEXTS.title.subtitle, 128, 60, '#90d0ff', { align: 'center' });
+      // Nicht ausgewählte leicht abdunkeln (im Einzelkampf), im Turnier alle hell!
+      if (!isSelected && !engine.tournamentMode) {
+        ctx.fillStyle = 'rgba(8, 12, 28, 0.38)';
+        ctx.fillRect(card.x, card.y, card.w, card.h);
+      }
+    });
 
-    // Portraits: Marx vs. Miet-Hai
-    outlinedRect(ctx, 32, 76, 74, 72, '#1d2b58', C.gold);
-    this._drawMarxPortrait(ctx, 69, 130, engine.tickCount);
-    drawPixelText(ctx, 'KARL MARX', 69, 138, C.white, { align: 'center' });
+    // Ausgewählter Gegner: Name + Schwierigkeit
+    const selCfg = engine.getSelectedOpponentConfig();
+    const selText = TEXTS.opponents[selCfg.textKey];
+    drawPixelText(
+      ctx,
+      `${selText.name} • ${selCfg.difficulty}`,
+      128,
+      124,
+      selCfg.difficultyColor,
+      { align: 'center' }
+    );
 
-    drawPixelText(ctx, 'VS', 128, 106, C.gold, { scale: 2, align: 'center', outline: true });
+    // Modus-Umschalter (Einzelkampf vs. Turnier 1-4)
+    const mr = TITLE_MODE_RECT;
+    outlinedRect(
+      ctx,
+      mr.x,
+      mr.y,
+      mr.w,
+      mr.h,
+      engine.tournamentMode ? '#2b1e08' : '#122044',
+      engine.tournamentMode ? C.gold : '#5070b0'
+    );
+    drawPixelText(
+      ctx,
+      engine.tournamentMode ? TEXTS.title.modeTournament : TEXTS.title.modeSingle,
+      128,
+      mr.y + 3,
+      engine.tournamentMode ? C.gold : '#b8d4ff',
+      { align: 'center', shadow: null }
+    );
 
-    outlinedRect(ctx, 150, 76, 74, 72, '#281d38', C.hudBorder);
-    this._drawMietHaiPortrait(ctx, 187, 130, engine.tickCount);
-    drawPixelText(ctx, 'MIET-HAI', 187, 138, C.gold, { align: 'center' });
+    // Start-Prompt (blinkt leicht im Rahmen)
+    const sr = TITLE_START_RECT;
+    outlinedRect(ctx, sr.x, sr.y, sr.w, sr.h, pulse ? '#162850' : '#0c1632', C.gold);
+    drawPixelText(ctx, TEXTS.title.prompt, 128, sr.y + 5, pulse ? C.gold : C.white, { align: 'center', shadow: null });
 
-    // Ortsverein-Banner (BO Unterschleißheim)
-    outlinedRect(ctx, 18, 162, 220, 15, C.apronRed, C.white);
-    drawPixelText(ctx, TEXTS.title.org, 128, 166, C.white, { align: 'center' });
-
-    // Kleiner Ringboden-Saum unten
-    rect(ctx, 0, 214, LOGICAL_W, 26, '#142448');
-    rect(ctx, 0, 214, LOGICAL_W, 2, '#d8e8ff');
-
-    // Blinkender Start-Prompt
-    if (Math.floor(engine.tickCount / 26) % 2 === 0) {
-      outlinedRect(ctx, 26, 188, 204, 15, '#101830', C.gold);
-      drawPixelText(ctx, TEXTS.title.prompt, 128, 192, C.gold, { align: 'center' });
+    // Status-Zeile darunter: Gamepad erkannt ODER Safari-Ton-Hinweis
+    if (uiState.gamepadConnected) {
+      outlinedRect(ctx, 56, 171, 144, 10, '#0c2818', '#50ff80');
+      drawPixelText(ctx, TEXTS.title.gamepadReady, 128, 173, '#70ff98', { align: 'center', shadow: null });
+    } else if (!uiState.audioReady && !uiState.audioMuted) {
+      drawPixelText(ctx, TEXTS.title.audioHint, 128, 172, '#a8dcff', { align: 'center' });
+    } else {
+      drawPixelText(ctx, TEXTS.title.chooseHint, 128, 172, '#90b8e8', { align: 'center' });
     }
-    drawPixelText(ctx, TEXTS.title.firstBout, 128, 222, '#c8d8f0', { align: 'center' });
+
+    if (this.assets.images.title) {
+      const footerText = engine.tournamentMode
+        ? 'TURNIER: ALLE 4 GEGNER NACHEINANDER!'
+        : `KAMPF ${selIdx + 1}/4: MARX VS. ${selText.name}`;
+      drawPixelText(ctx, footerText, 128, 226, '#142048', { align: 'center', shadow: null });
+    }
   }
 
   // ---- KAMPF-ANKÜNDIGUNG (TALE OF THE TAPE) ----
 
   _renderIntro(ctx, engine) {
+    const oppText = engine.getCurrentOpponentText();
+    const cfg = engine.oppConfig;
+    const boutNum = OPPONENT_ORDER.indexOf(cfg.id) + 1;
+
     rect(ctx, 0, 0, LOGICAL_W, LOGICAL_H, '#0d1428');
     this._drawSnow(ctx, engine);
 
-    outlinedRect(ctx, 16, 12, 224, 16, C.apronRed, C.gold);
-    drawPixelText(ctx, 'WEIHNACHTS-HAUPTKAMPF • RUNDE 1-3', 128, 17, C.white, { align: 'center' });
+    outlinedRect(ctx, 14, 12, 228, 16, C.apronRed, C.gold);
+    const hdr = engine.tournamentMode
+      ? `TURNIER KAMPF ${boutNum}/4 • ${cfg.difficulty}`
+      : `WEIHNACHTS-KAMPF ${boutNum}/4 • ${cfg.difficulty}`;
+    drawPixelText(ctx, hdr, 128, 17, C.white, { align: 'center' });
 
     // Marx Box
     outlinedRect(ctx, 14, 38, 106, 108, '#162448', C.white);
@@ -216,19 +273,19 @@ export class RetroRenderer {
     drawWrappedPixelText(ctx, TEXTS.fighter.playerTitle, 67, 116, 98, C.white, { align: 'center', lineHeight: 8 });
     drawPixelText(ctx, '1848-0', 67, 134, '#60ff80', { align: 'center' });
 
-    // Miet-Hai Box
+    // Gegner Box
     outlinedRect(ctx, 136, 38, 106, 108, '#28182e', C.gold);
-    this._drawMietHaiPortrait(ctx, 189, 100, engine.tickCount);
-    drawPixelText(ctx, TEXTS.opponents.mietHai.name, 189, 104, '#ff7070', { align: 'center' });
-    drawWrappedPixelText(ctx, TEXTS.opponents.mietHai.title, 189, 116, 98, C.white, { align: 'center', lineHeight: 8 });
-    drawPixelText(ctx, '14-0 (EIGENBED.)', 189, 134, C.gold, { align: 'center' });
+    this._drawOpponentPortrait(ctx, engine.opp.portraitKey, 189, 100, engine.tickCount);
+    drawPixelText(ctx, oppText.name, 189, 104, '#ff7070', { align: 'center' });
+    drawWrappedPixelText(ctx, oppText.title, 189, 116, 98, C.white, { align: 'center', lineHeight: 8 });
+    drawPixelText(ctx, oppText.record, 189, 134, C.gold, { align: 'center' });
 
     drawPixelText(ctx, 'VS', 128, 78, C.gold, { scale: 2, align: 'center', outline: true });
 
     // Gegner-Spruch
     outlinedRect(ctx, 14, 158, 228, 40, '#101828', C.hudBorder);
-    drawPixelText(ctx, 'MIET-HAI SAGT:', 22, 164, C.gold);
-    drawWrappedPixelText(ctx, `"${TEXTS.opponents.mietHai.introQuote}"`, 22, 176, 212, C.white, { lineHeight: 9 });
+    drawPixelText(ctx, `${oppText.name} SAGT:`, 22, 164, C.gold);
+    drawWrappedPixelText(ctx, `"${oppText.introQuote}"`, 22, 176, 212, C.white, { lineHeight: 9 });
 
     if (Math.floor(engine.tickCount / 22) % 2 === 0) {
       drawPixelText(ctx, TEXTS.title.prompt, 128, 214, '#70ff90', { align: 'center' });
@@ -255,7 +312,7 @@ export class RetroRenderer {
     // Status-Balken Erholung
     outlinedRect(ctx, 20, 122, 216, 52, '#0c1224', C.hudBorder);
     drawPixelText(ctx, `MARX KRAFT: ${Math.round((engine.player.hp / MAX_HP) * 100)}%   ♥ ${engine.player.hearts}`, 30, 129, '#60ff80');
-    drawPixelText(ctx, `MIET-HAI:   ${Math.round((engine.opp.hp / MAX_HP) * 100)}%`, 30, 141, '#ff8070');
+    drawPixelText(ctx, `${engine.opp.shortName}: ${Math.round((engine.opp.hp / engine.opp.maxHp) * 100)}%`, 30, 141, '#ff8070');
     drawPixelText(ctx, `PUNKTE: ${engine.score}`, 30, 153, C.gold);
     if (!engine.cornerBonusUsed) {
       drawPixelText(ctx, TEXTS.corner.selectHint, 30, 164, '#90dcff');
@@ -280,7 +337,9 @@ export class RetroRenderer {
     this._drawSnow(ctx, engine);
     if (won) this._drawFairyLightBorder(ctx, engine.tickCount);
 
-    const title = won ? TEXTS.result.winTitle : TEXTS.result.loseTitle;
+    const title = res?.isTournamentChampion
+      ? TEXTS.result.tournamentWinTitle
+      : (won ? TEXTS.result.winTitle : TEXTS.result.loseTitle);
     drawPixelText(ctx, title, 128, 20, won ? C.gold : '#ff5858', { scale: 1, align: 'center', outline: true });
     drawPixelText(ctx, TEXTS.result.methods[res?.method || 'ko'], 128, 34, C.white, { align: 'center' });
 
@@ -289,7 +348,7 @@ export class RetroRenderer {
     if (won) {
       this._drawMarxPortrait(ctx, 56, 112, engine.tickCount);
     } else {
-      this._drawMietHaiPortrait(ctx, 56, 112, engine.tickCount);
+      this._drawOpponentPortrait(ctx, engine.opp.portraitKey, 56, 112, engine.tickCount);
     }
 
     // Statistik-Box
@@ -300,14 +359,17 @@ export class RetroRenderer {
     drawPixelText(ctx, `${TEXTS.result.stats.starsUsed}: ${engine.starsUsed}`, 110, 98, '#90d8ff');
 
     // Satirischer Abschlussspruch
-    outlinedRect(ctx, 16, 134, 224, 48, '#101828', won ? '#60ff80' : '#ff7070');
-    drawWrappedPixelText(ctx, res?.banner || '', 128, 141, 212, C.gold, { align: 'center', lineHeight: 9 });
-    drawWrappedPixelText(ctx, `"${res?.oppQuote || ''}"`, 128, 162, 212, '#d8e4f8', { align: 'center', lineHeight: 9 });
+    outlinedRect(ctx, 16, 134, 224, 52, '#101828', won ? '#60ff80' : '#ff7070');
+    drawWrappedPixelText(ctx, res?.banner || '', 128, 140, 212, C.gold, { align: 'center', lineHeight: 8 });
+    drawWrappedPixelText(ctx, `"${res?.oppQuote || ''}"`, 128, 163, 212, '#d8e4f8', { align: 'center', lineHeight: 8 });
 
     // Hinweis
     if (Math.floor(engine.tickCount / 22) % 2 === 0) {
-      outlinedRect(ctx, 20, 194, 216, 16, C.apronRed, C.gold);
-      drawPixelText(ctx, 'TIPPEN ODER START: NOCHMAL BOXEN', 128, 199, C.white, { align: 'center' });
+      const promptTxt = (engine.tournamentMode && won && res?.nextOppId)
+        ? 'START / TIPPEN: NÄCHSTER GEGNER!'
+        : 'START: NOCHMAL • SELECT: GEGNERWAHL';
+      outlinedRect(ctx, 16, 194, 224, 15, C.apronRed, C.gold);
+      drawPixelText(ctx, promptTxt, 128, 198, C.white, { align: 'center', shadow: null });
     }
     drawPixelText(ctx, TEXTS.title.org, 128, 222, '#a8b8d0', { align: 'center' });
   }
@@ -467,10 +529,24 @@ export class RetroRenderer {
       const pFill = Math.ceil((engine.player.hp / MAX_HP) * bp.w);
       rect(ctx, bp.x, bp.y, pFill, bp.h, engine.player.hp > 24 ? bp.color : '#ff5050');
 
+      // Gegner-Mini-Icon im HUD-Slot aktualisieren (für Gegner 2-4!)
+      if (s.oppIcon && engine.opp.portraitKey !== 'miet_hai') {
+        const pSheet = this.assets.sheets.portraits;
+        const pFrame = pSheet?.frames?.[engine.opp.portraitKey];
+        if (pSheet && pFrame) {
+          rect(ctx, s.oppIcon.x, s.oppIcon.y, s.oppIcon.w, s.oppIcon.h, '#000000');
+          ctx.drawImage(
+            pSheet.image,
+            pFrame.x + 6, pFrame.y + 4, pFrame.w - 12, pFrame.h - 12,
+            s.oppIcon.x, s.oppIcon.y, s.oppIcon.w, s.oppIcon.h
+          );
+        }
+      }
+
       // Gegner-HP-Balken
       const bo = s.barOpp;
       rect(ctx, bo.x, bo.y, bo.w, bo.h, bo.empty);
-      const oFill = Math.ceil((engine.opp.hp / MAX_HP) * bo.w);
+      const oFill = Math.ceil((engine.opp.hp / engine.opp.maxHp) * bo.w);
       rect(ctx, bo.x, bo.y, oFill, bo.h, bo.color);
 
       // Punkte (2px Luft über dem unteren HUD-Rahmen)
@@ -519,10 +595,10 @@ export class RetroRenderer {
     const pColor = engine.player.hp > 32 ? C.hpGreen : (engine.player.hp > 16 ? C.hpWarn : C.hpRed);
     rect(ctx, 76, 13, pFill, barH, pColor);
 
-    drawPixelText(ctx, TEXTS.opponents.mietHai.shortName, 190, 4, '#ff9070', { align: 'right' });
+    drawPixelText(ctx, engine.opp.shortName, 190, 4, '#ff9070', { align: 'right' });
     outlinedRect(ctx, 136, 13, barW, barH, '#241420', C.hudBorder);
-    const oFill = Math.ceil((engine.opp.hp / MAX_HP) * barW);
-    const oColor = engine.opp.hp > 32 ? '#f8c830' : '#f04038';
+    const oFill = Math.ceil((engine.opp.hp / engine.opp.maxHp) * barW);
+    const oColor = engine.opp.hp > engine.opp.maxHp * 0.33 ? '#f8c830' : '#f04038';
     rect(ctx, 136, 13, oFill, barH, oColor);
 
     outlinedRect(ctx, 76, 24, 114, 10, '#102818', '#50c878');
@@ -556,7 +632,7 @@ export class RetroRenderer {
       dy = Math.round(t * 6);
     }
 
-    if (this.assets.drawSprite(ctx, 'miet-hai', frameName, baseX, baseY, { dx, dy })) {
+    if (this.assets.drawSprite(ctx, o.sheetKey || 'miet-hai', frameName, baseX, baseY, { dx, dy })) {
       if (o.state === OPP_STATE.STUNNED) {
         this._drawStunStars(ctx, baseX, baseY - 144, engine.tickCount);
       }
@@ -881,6 +957,11 @@ export class RetroRenderer {
     // Rote Handschuhe links/rechts
     outlinedRect(ctx, cx - 24, y - 20, 10, 10, C.marxRed);
     outlinedRect(ctx, cx + 14, y - 20, 10, 10, C.marxRed);
+  }
+
+  _drawOpponentPortrait(ctx, portraitKey, cx, bottomY, tick) {
+    if (this.assets.drawSprite(ctx, 'portraits', portraitKey || 'miet_hai', cx, bottomY - 26, { centerY: true })) return;
+    this._drawMietHaiPortrait(ctx, cx, bottomY, tick);
   }
 
   _drawMietHaiPortrait(ctx, cx, bottomY, tick) {

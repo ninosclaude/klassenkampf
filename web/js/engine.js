@@ -1,9 +1,9 @@
 // 60-Hz Fixed-Timestep Boxing Engine für "Klassenkampf — Weihnachtsedition"
-// Authentische NES-Boxspiel-Mechaniken: Frame-Timing, Ausweichen, Ducken, Blocken,
-// Kopf-/Körperschläge L/R, Telegraphs mit Konterfenstern, Sterne & Super-Schlag,
-// Herzen-Ausdauer, 3 Runden, Knockdowns mit 10-Count, TKO bei 3 KDs, Punktsieg.
+// Datengetrieben für alle 4 fiktiven Gegner (Miet-Hai, Bonus-Bot, Baron Monopol, Blech-Baron)
+// inkl. Gegnerwahl am Titelscreen + optionalem Turnier-Modus (alle 4 nacheinander).
 
 import { TEXTS } from './texts.js';
+import { OPPONENT_ORDER, getOpponentConfig, getNextOpponentId } from './opponents.js';
 
 export const TICK_HZ = 60;
 export const MAX_HP = 96;
@@ -56,52 +56,6 @@ export const OPP_STATE = {
   WIN: 'WIN',
 };
 
-// Angriffsdefinitionen für Gegner #1: Miet-Hai
-const MIET_HAI_ATTACKS = {
-  jab: {
-    id: 'jab',
-    telegraphBase: 28,
-    strikeFrames: 7,
-    recoverFrames: 34,
-    damage: 11,
-    heartCost: 2,
-    blockable: true,
-    dodgeSafe: ['left', 'right', 'duck'],
-    counterTarget: 'head', // Kopfschlag im Konterfenster gibt Stern!
-    counterWindowLast: 12,
-    flashAt: 10,
-    audioCue: 'jab',
-  },
-  hook: {
-    id: 'hook',
-    telegraphBase: 36,
-    strikeFrames: 8,
-    recoverFrames: 42,
-    damage: 18,
-    heartCost: 3,
-    blockable: false, // Durchbricht Deckung!
-    dodgeSafe: ['left', 'right', 'duck'],
-    counterTarget: 'body', // Körperschlag im Konterfenster gibt Stern!
-    counterWindowLast: 14,
-    flashAt: 14,
-    audioCue: 'hook',
-  },
-  uppercut: {
-    id: 'uppercut',
-    telegraphBase: 44,
-    strikeFrames: 9,
-    recoverFrames: 48,
-    damage: 24,
-    heartCost: 3,
-    blockable: false, // Durchbricht Deckung!
-    dodgeSafe: ['left', 'right'], // Ducken wird vom Uppercut getroffen!
-    counterTarget: 'head',
-    counterWindowLast: 15,
-    flashAt: 16,
-    audioCue: 'uppercut',
-  },
-};
-
 export class BoxingEngine {
   constructor(audio) {
     this.audio = audio;
@@ -115,11 +69,15 @@ export class BoxingEngine {
     this.flashFrames = 0;
     this.flashColor = '#ffffff';
 
-    this.events = []; // Visuelle Effekte / Callouts für den Renderer
+    // Gegnerwahl & Turnier-Status
+    this.selectedOpponentIndex = 0;
+    this.tournamentMode = false;
+    this.tournamentScore = 0;
+
     this.particles = [];
     this.snowflakes = this._createSnow();
 
-    this.resetMatchState();
+    this.resetMatchState(OPPONENT_ORDER[0]);
   }
 
   _createSnow() {
@@ -136,20 +94,55 @@ export class BoxingEngine {
     return flakes;
   }
 
-  resetMatchState() {
+  getSelectedOpponentConfig() {
+    return getOpponentConfig(OPPONENT_ORDER[this.selectedOpponentIndex]);
+  }
+
+  getCurrentOpponentText() {
+    return TEXTS.opponents[this.oppConfig.textKey] || TEXTS.opponents.mietHai;
+  }
+
+  selectOpponentByIndex(idx) {
+    const clamped = ((idx % OPPONENT_ORDER.length) + OPPONENT_ORDER.length) % OPPONENT_ORDER.length;
+    if (clamped !== this.selectedOpponentIndex) {
+      this.selectedOpponentIndex = clamped;
+      this.audio?.playMenuMove();
+    }
+  }
+
+  selectOpponentById(id) {
+    const idx = OPPONENT_ORDER.indexOf(id);
+    if (idx !== -1) {
+      this.selectedOpponentIndex = idx;
+    }
+  }
+
+  toggleTournamentMode() {
+    this.tournamentMode = !this.tournamentMode;
+    if (this.tournamentMode) {
+      this.selectedOpponentIndex = 0; // Turnier startet immer mit Miet-Hai
+    }
+    this.audio?.playMenuMove();
+  }
+
+  resetMatchState(opponentId = OPPONENT_ORDER[this.selectedOpponentIndex]) {
+    this.oppConfig = getOpponentConfig(opponentId);
+    const oppText = this.getCurrentOpponentText();
+
     this.round = 1;
     this.clockSeconds = ROUND_SECONDS;
     this.clockSubTicks = 0;
-    this.score = 0;
+    this.score = this.tournamentMode ? this.tournamentScore : 0;
     this.totalPlayerKDs = 0;
     this.totalOppKDs = 0;
     this.starsUsed = 0;
     this.roundPlayerKDs = 0;
     this.roundOppKDs = 0;
-    this.callout = null; // { text, color, timer, maxTimer }
-    this.quoteBanner = null; // { text, timer }
+    this.callout = null;
+    this.quoteBanner = null;
     this.result = null;
     this.cornerTip = '';
+    this.cornerBonusUsed = false;
 
     this.player = {
       state: PLAYER_STATE.IDLE,
@@ -158,8 +151,8 @@ export class BoxingEngine {
       hearts: START_HEARTS,
       stars: 0,
       exhaustedTimer: 0,
-      punchSide: 'left', // 'left' | 'right'
-      punchTarget: 'head', // 'head' | 'body'
+      punchSide: 'left',
+      punchTarget: 'head',
       punchHitApplied: false,
       lastPunchSide: null,
       bufferedAction: null,
@@ -170,17 +163,21 @@ export class BoxingEngine {
     };
 
     this.opp = {
-      id: 'miet-hai',
-      name: TEXTS.opponents.mietHai.name,
+      id: this.oppConfig.id,
+      sheetKey: this.oppConfig.sheetKey,
+      portraitKey: this.oppConfig.portraitKey,
+      name: oppText.name,
+      shortName: oppText.shortName,
       state: OPP_STATE.IDLE,
       stateTimer: 0,
-      hp: MAX_HP,
-      guardZone: 'high', // 'high' | 'low'
-      guardSwitchTimer: 90,
-      aiCooldown: 70,
+      hp: this.oppConfig.hpMax,
+      maxHp: this.oppConfig.hpMax,
+      guardZone: this.oppConfig.guard.initial,
+      guardSwitchTimer: this.oppConfig.guard.switchMax,
+      aiCooldown: this.oppConfig.ai.cooldownByRound[0],
       currentAttack: null,
       attackHitApplied: false,
-      comboQueued: null,
+      comboQueue: [],
       stunHitsLeft: 0,
       hitSide: 'left',
       hitZone: 'head',
@@ -188,31 +185,50 @@ export class BoxingEngine {
       telegraphFlash: false,
       counterGiven: false,
       kdCountTotal: 0,
-      riseAtCount: 5,
     };
 
     this.kd = {
-      who: null, // 'player' | 'opp'
+      who: null,
       count: 0,
       subTimer: 0,
       isTko: false,
+      willRise: true,
+      riseAt: 5,
       done: false,
     };
   }
 
   // ---- Öffentliche Zustandsübergänge ----
 
-  startNewMatch() {
-    this.resetMatchState();
+  startNewMatch(opponentId = null, keepTournament = false) {
+    if (!keepTournament && this.phase === PHASE.TITLE) {
+      this.tournamentScore = 0;
+    }
+    const targetId = opponentId || (this.tournamentMode && !keepTournament
+      ? OPPONENT_ORDER[0]
+      : OPPONENT_ORDER[this.selectedOpponentIndex]);
+    this.selectOpponentById(targetId);
+    this.resetMatchState(targetId);
     this.paused = false;
     this.phase = PHASE.INTRO;
-    this.phaseTimer = 210; // 3.5 Sekunden Tale of the Tape (überspringbar)
+    this.phaseTimer = 210;
     this.audio?.playMenuSelect();
+  }
+
+  startNextOpponent() {
+    const nextId = getNextOpponentId(this.oppConfig.id);
+    if (!nextId) {
+      this.returnToTitle();
+      return;
+    }
+    this.tournamentScore = this.score;
+    this.startNewMatch(nextId, true);
   }
 
   returnToTitle() {
     this.paused = false;
-    this.resetMatchState();
+    this.tournamentScore = 0;
+    this.resetMatchState(OPPONENT_ORDER[this.selectedOpponentIndex]);
     this.phase = PHASE.TITLE;
     this.phaseTimer = 0;
     this.audio?.playMenuSelect();
@@ -354,7 +370,25 @@ export class BoxingEngine {
   _tickTitle(input) {
     this.phaseTimer++;
     this.audio?.setMusic('title');
-    if (this.phaseTimer > 15 && input.anyConfirm) {
+    if (this.phaseTimer <= 12) return;
+
+    // Gegnerwahl per Steuerkreuz / Links-Rechts
+    if (input.justPressed.dodgeLeft) {
+      this.tournamentMode = false;
+      this.selectOpponentByIndex(this.selectedOpponentIndex - 1);
+      return;
+    }
+    if (input.justPressed.dodgeRight) {
+      this.tournamentMode = false;
+      this.selectOpponentByIndex(this.selectedOpponentIndex + 1);
+      return;
+    }
+    // Modus-Wechsel (Einzelkampf <-> Turnier) per Select oder Ducken
+    if (input.justPressed.select || input.justPressed.duck) {
+      this.toggleTournamentMode();
+      return;
+    }
+    if (input.anyConfirm) {
       this.startNewMatch();
     }
   }
@@ -368,6 +402,7 @@ export class BoxingEngine {
   }
 
   _beginRound(roundNum) {
+    const cfg = this.oppConfig;
     this.round = roundNum;
     this.clockSeconds = ROUND_SECONDS;
     this.clockSubTicks = 0;
@@ -378,12 +413,13 @@ export class BoxingEngine {
     this.player.hearts = Math.max(this.player.hearts, START_HEARTS);
     this.player.exhaustedTimer = 0;
     this.player.bufferedAction = null;
+
     this.opp.state = OPP_STATE.IDLE;
     this.opp.stateTimer = 0;
     this.opp.currentAttack = null;
-    this.opp.comboQueued = null;
-    this.opp.aiCooldown = 55;
-    this.opp.guardZone = 'high';
+    this.opp.comboQueue = [];
+    this.opp.aiCooldown = cfg.ai.cooldownByRound[Math.min(2, roundNum - 1)];
+    this.opp.guardZone = cfg.guard.initial;
 
     this.phase = PHASE.ROUND_INTRO;
     this.phaseTimer = 95;
@@ -400,12 +436,11 @@ export class BoxingEngine {
     }
     if (this.phaseTimer <= 0) {
       this.phase = PHASE.FIGHT;
-      this.audio?.setMusic('fight');
+      this.audio?.setMusic(this.oppConfig.musicTrack || 'fight');
     }
   }
 
   _tickFight(input) {
-    // 1. Spieluhr runterzählen
     this.clockSubTicks++;
     if (this.clockSubTicks >= CLOCK_TICKS_PER_SEC) {
       this.clockSubTicks = 0;
@@ -418,13 +453,8 @@ export class BoxingEngine {
       }
     }
 
-    // 2. Eingaben puffern (6 Frames Eingabepuffer für knackiges Timing)
     this._bufferPlayerInput(input);
-
-    // 3. Spieler-Zustandsmaschine
     this._tickPlayer(input);
-
-    // 4. Gegner-KI & Zustandsmaschine
     this._tickOpponent();
   }
 
@@ -441,7 +471,7 @@ export class BoxingEngine {
 
     if (action) {
       this.player.bufferedAction = action;
-      this.player.bufferTimer = 8; // 133ms Puffer
+      this.player.bufferTimer = 8;
     } else if (this.player.bufferTimer > 0) {
       this.player.bufferTimer--;
       if (this.player.bufferTimer <= 0) {
@@ -453,8 +483,6 @@ export class BoxingEngine {
   _consumeAction(input) {
     const p = this.player;
     const act = p.bufferedAction;
-
-    // Wenn erschöpft (0 Herzen): nur Ausweichen, Ducken, Deckung erlaubt
     const canPunch = p.hearts > 0 && p.state !== PLAYER_STATE.EXHAUSTED;
 
     if (act === 'dodgeLeft') {
@@ -474,7 +502,7 @@ export class BoxingEngine {
     if (act === 'duck') {
       p.bufferedAction = null;
       p.state = PLAYER_STATE.DUCK;
-      p.stateTimer = 24;
+      p.stateTimer = 26;
       this.audio?.playDodge();
       return true;
     }
@@ -496,7 +524,6 @@ export class BoxingEngine {
       p.punchSide = (act === 'headLeft' || act === 'bodyLeft') ? 'left' : 'right';
       p.punchTarget = (act === 'headLeft' || act === 'headRight') ? 'head' : 'body';
       p.state = PLAYER_STATE.PUNCH_WINDUP;
-      // Alternierende Schläge sind 1 Frame schneller (klassisches Combo-Gefühl!)
       const fastCombo = p.lastPunchSide && p.lastPunchSide !== p.punchSide;
       p.stateTimer = fastCombo ? 4 : 5;
       p.punchHitApplied = false;
@@ -504,7 +531,6 @@ export class BoxingEngine {
       return true;
     }
 
-    // Halte-Deckung
     if (input.held.guard) {
       if (p.state === PLAYER_STATE.IDLE || p.state === PLAYER_STATE.EXHAUSTED) {
         p.state = PLAYER_STATE.GUARD;
@@ -518,10 +544,9 @@ export class BoxingEngine {
   _tickPlayer(input) {
     const p = this.player;
 
-    // Erschöpfungs-Regeneration
     if (p.hearts <= 0) {
       p.exhaustedTimer++;
-      if (p.exhaustedTimer >= 150) { // 2.5s auto-recovery
+      if (p.exhaustedTimer >= 150) {
         p.hearts = 6;
         p.exhaustedTimer = 0;
         if (p.state === PLAYER_STATE.EXHAUSTED) {
@@ -543,7 +568,6 @@ export class BoxingEngine {
         if (!input.held.guard) {
           p.state = p.hearts > 0 ? PLAYER_STATE.IDLE : PLAYER_STATE.EXHAUSTED;
         } else if (p.bufferedAction) {
-          // Aus Deckung heraus direkt ausweichen oder kontern!
           this._consumeAction(input);
         }
         break;
@@ -552,7 +576,6 @@ export class BoxingEngine {
       case PLAYER_STATE.DODGE_RIGHT:
       case PLAYER_STATE.DUCK:
         p.stateTimer--;
-        // Frühes Abbrechen ins Schlagen in den letzten 6 Frames für knackige Konter!
         if (p.stateTimer <= 6 && p.bufferedAction && p.bufferedAction !== 'dodgeLeft' && p.bufferedAction !== 'dodgeRight' && p.bufferedAction !== 'duck') {
           if (this._consumeAction(input)) break;
         }
@@ -580,7 +603,6 @@ export class BoxingEngine {
 
       case PLAYER_STATE.PUNCH_RECOVER:
         p.stateTimer--;
-        // Ausweichen darf Recovery minimal früher abbrechen (3 Frames)
         if (p.stateTimer <= 3 && (p.bufferedAction === 'dodgeLeft' || p.bufferedAction === 'dodgeRight' || p.bufferedAction === 'duck')) {
           if (this._consumeAction(input)) break;
         }
@@ -630,23 +652,22 @@ export class BoxingEngine {
     p.punchHitApplied = true;
     p.lastPunchSide = p.punchSide;
 
-    // Gegner bereits am Boden?
     if (o.state === OPP_STATE.KD_FALL || o.state === OPP_STATE.KD_DOWN || o.state === OPP_STATE.KD_RISE) {
       return;
     }
 
     const impactX = 128 + (p.punchSide === 'left' ? -14 : 14);
-    const impactY = p.punchTarget === 'head' ? 106 : 138;
+    const impactY = p.punchTarget === 'head' ? 102 : 140;
 
-    // SUPER-SCHLAG: durchbricht fast immer Deckung!
+    // SUPER-SCHLAG: durchschlägt jede Deckung UND Blech-Barons Rüstung!
     if (isSuper) {
-      const dmg = 26;
+      const dmg = 28;
       o.hp = Math.max(0, o.hp - dmg);
       o.hitSide = p.punchSide;
       o.hitZone = 'head';
       o.hitFlash = 10;
       o.currentAttack = null;
-      o.comboQueued = null;
+      o.comboQueue = [];
       o.telegraphFlash = false;
       this.score += 1000;
       this.hitstop = 10;
@@ -665,7 +686,7 @@ export class BoxingEngine {
       return;
     }
 
-    // Konter während Gegner-Spott (Taunt) -> garantierter Stern!
+    // Konter während Spott (Taunt) -> garantierter Stern!
     if (o.state === OPP_STATE.TAUNT) {
       this._applyOpponentHit(10, true, impactX, impactY, true);
       return;
@@ -677,59 +698,61 @@ export class BoxingEngine {
       const inCounterWindow = o.stateTimer <= atk.counterWindowLast;
       const rightZone = p.punchTarget === atk.counterTarget;
       if (inCounterWindow && rightZone) {
-        // Perfekter Konter -> Stern + unterbricht Angriff!
         o.currentAttack = null;
-        o.comboQueued = null;
+        o.comboQueue = [];
         o.telegraphFlash = false;
         this._applyOpponentHit(12, true, impactX, impactY, !o.counterGiven);
         o.counterGiven = true;
         return;
       }
-      // Zu früh oder falsche Zone -> normaler Treffer oder Abwehr
       if (inCounterWindow) {
         this._applyOpponentHit(7, false, impactX, impactY, false);
         return;
       }
-      // Noch im frühen Windup: Angriff läuft weiter, kleiner Treffer
+      if (this.oppConfig.guard.armoredHead && p.punchTarget === 'head') {
+        this._opponentBlockPunch(impactX, impactY, true);
+        return;
+      }
       this._applyOpponentHit(4, false, impactX, impactY, false, true);
       return;
     }
 
-    // Gegner im Recovery oder Stunned -> offenes Trefferfenster (Combo!)
+    // Offenes Fenster nach Ausweichen / Stun -> Kombo!
     if (o.state === OPP_STATE.RECOVER || o.state === OPP_STATE.STUNNED || o.state === OPP_STATE.HIT) {
       const isStunned = o.state === OPP_STATE.STUNNED || o.state === OPP_STATE.RECOVER;
       const dmg = p.punchTarget === 'head' ? 7 : 6;
       if (o.state === OPP_STATE.RECOVER) {
-        // Erster Treffer nach Ausweichen eröffnet Stun-Kette (4 Treffer frei!)
-        o.stunHitsLeft = 4;
+        o.stunHitsLeft = o.currentAttack?.punishHits || 4;
       } else if (o.stunHitsLeft > 0) {
         o.stunHitsLeft--;
       } else {
-        // Genug Combo-Treffer -> Gegner geht wieder in Deckung
-        this._opponentBlockPunch(impactX, impactY);
+        this._opponentBlockPunch(impactX, impactY, false);
         return;
       }
       this._applyOpponentHit(dmg, false, impactX, impactY, false, false, isStunned);
       return;
     }
 
-    // Gegner im IDLE: prüfe seine Deckung (high vs low)!
+    // Gegner im IDLE: prüfe Rüstung (Blech-Baron) & Deckung (high vs low)!
     if (o.state === OPP_STATE.IDLE) {
+      if (this.oppConfig.guard.armoredHead && p.punchTarget === 'head') {
+        this._opponentBlockPunch(impactX, impactY, true);
+        return;
+      }
       const blocked =
         (o.guardZone === 'high' && p.punchTarget === 'head') ||
         (o.guardZone === 'low' && p.punchTarget === 'body');
       if (blocked) {
-        this._opponentBlockPunch(impactX, impactY);
+        this._opponentBlockPunch(impactX, impactY, false);
       } else {
-        // Offene Zone getroffen!
-        o.stunHitsLeft = 1;
+        // Körpertreffer bei Blech-Baron öffnet ihn kurz für 2 Folgetreffer!
+        o.stunHitsLeft = this.oppConfig.guard.armoredHead ? 2 : 1;
         this._applyOpponentHit(5, false, impactX, impactY, false);
       }
       return;
     }
 
-    // Gegner schlägt gerade zu -> Abtausch / wird geblockt
-    this._opponentBlockPunch(impactX, impactY);
+    this._opponentBlockPunch(impactX, impactY, false);
   }
 
   _applyOpponentHit(damage, isCounter, x, y, awardStar, keepState = false, inCombo = false) {
@@ -746,9 +769,7 @@ export class BoxingEngine {
     this.score += pts;
 
     if (awardStar) {
-      if (p.stars < MAX_STARS) {
-        p.stars++;
-      }
+      if (p.stars < MAX_STARS) p.stars++;
       this._setCallout(`${TEXTS.calls.counter} ${TEXTS.calls.star}`, '#ffe040', 55);
       this.hitstop = 7;
       this._triggerShake(7, 3);
@@ -775,7 +796,7 @@ export class BoxingEngine {
     if (!keepState) {
       if (awardStar) {
         o.state = OPP_STATE.STUNNED;
-        o.stateTimer = 42;
+        o.stateTimer = 44;
         o.stunHitsLeft = 3;
       } else {
         o.state = OPP_STATE.HIT;
@@ -784,7 +805,7 @@ export class BoxingEngine {
     }
   }
 
-  _opponentBlockPunch(x, y) {
+  _opponentBlockPunch(x, y, armored = false) {
     const p = this.player;
     const o = this.opp;
     p.comboCount = 0;
@@ -792,29 +813,32 @@ export class BoxingEngine {
     if (p.hearts === 0) {
       this._setCallout(TEXTS.calls.exhausted, '#ff78a8', 50);
       this.audio?.playExhausted();
+    } else if (armored) {
+      this._setCallout(TEXTS.calls.armor, '#d0e4ff', 36);
+      this.audio?.playArmorClang();
     } else {
       this._setCallout(TEXTS.calls.block, '#b8c8e0', 22);
       this.audio?.playBlock();
     }
-    this._spawnSparks(x, y, 4, '#a0b8d8', false);
+    this._spawnSparks(x, y, armored ? 7 : 4, armored ? '#ffffff' : '#a0b8d8', false);
     if (o.state === OPP_STATE.IDLE || o.state === OPP_STATE.HIT || o.state === OPP_STATE.STUNNED) {
       o.state = OPP_STATE.BLOCKED;
       o.stateTimer = 14;
     }
   }
 
-  // ---- Gegner-KI (Miet-Hai) ----
+  // ---- Datengetriebene Gegner-KI ----
 
   _tickOpponent() {
     const o = this.opp;
-    const p = this.player;
+    const cfg = this.oppConfig;
 
-    // Deckungswechsel im Idle
     if (o.state === OPP_STATE.IDLE) {
       o.guardSwitchTimer--;
       if (o.guardSwitchTimer <= 0) {
         o.guardZone = o.guardZone === 'high' ? 'low' : 'high';
-        o.guardSwitchTimer = 65 + Math.floor(Math.random() * 55);
+        const span = cfg.guard.switchMax - cfg.guard.switchMin;
+        o.guardSwitchTimer = cfg.guard.switchMin + Math.floor(Math.random() * Math.max(1, span));
       }
 
       o.aiCooldown--;
@@ -829,14 +853,13 @@ export class BoxingEngine {
         o.stateTimer--;
         if (o.stateTimer <= 0) {
           o.state = OPP_STATE.IDLE;
-          o.aiCooldown = 36;
+          o.aiCooldown = 34;
         }
         break;
 
       case OPP_STATE.TELEGRAPH: {
         const atk = o.currentAttack;
         o.stateTimer--;
-        // Deutlicher visueller + akustischer Telegraph-Blink!
         if (o.stateTimer === atk.flashAt) {
           o.telegraphFlash = true;
           this.audio?.playTelegraph(atk.audioCue);
@@ -858,15 +881,12 @@ export class BoxingEngine {
         }
         o.stateTimer--;
         if (o.stateTimer <= 0) {
-          // Folgeangriff in einer Kombo? (Runde 2+)
-          if (o.comboQueued && this.phase === PHASE.FIGHT) {
-            const nextId = o.comboQueued;
-            o.comboQueued = null;
-            this._startOpponentAttack(nextId);
+          if (o.comboQueue.length > 0 && this.phase === PHASE.FIGHT) {
+            const nextId = o.comboQueue.shift();
+            this._startOpponentAttack(nextId, o.comboQueue);
           } else {
             o.state = OPP_STATE.RECOVER;
             o.stateTimer = o.currentAttack ? o.currentAttack.recoverFrames : 32;
-            o.currentAttack = null;
           }
         }
         break;
@@ -878,10 +898,10 @@ export class BoxingEngine {
         o.stateTimer--;
         if (o.stateTimer <= 0) {
           o.state = OPP_STATE.IDLE;
+          o.currentAttack = null;
           o.stunHitsLeft = 0;
-          // Schnellere Frequenz in späteren Runden
-          const baseCd = this.round === 1 ? 56 : (this.round === 2 ? 42 : 32);
-          o.aiCooldown = baseCd + Math.floor(Math.random() * 34);
+          const baseCd = cfg.ai.cooldownByRound[Math.min(2, this.round - 1)];
+          o.aiCooldown = baseCd + Math.floor(Math.random() * cfg.ai.cooldownJitter);
         }
         break;
     }
@@ -889,57 +909,43 @@ export class BoxingEngine {
 
   _chooseNextOpponentMove() {
     const o = this.opp;
-    const r = Math.random();
+    const cfg = this.oppConfig;
+    const oppText = this.getCurrentOpponentText();
 
-    // Gelegentlicher Spott mit Spruch (tolle Konter-Chance + Humor!)
-    if (r < 0.16 && !this.quoteBanner) {
+    if (Math.random() < cfg.ai.tauntChance && !this.quoteBanner) {
       o.state = OPP_STATE.TAUNT;
-      o.stateTimer = 46;
-      const quotes = TEXTS.opponents.mietHai.tauntQuotes;
-      const q = quotes[Math.floor(Math.random() * quotes.length)];
-      this._setQuote(q, 95);
+      o.stateTimer = 44;
+      const quotes = oppText.tauntQuotes;
+      this._setQuote(quotes[Math.floor(Math.random() * quotes.length)], 95);
       this.audio?.playTaunt();
       return;
     }
 
-    // Angriffsauswahl je nach Runde
-    if (this.round === 1) {
-      if (r < 0.62) {
-        this._startOpponentAttack('jab');
-      } else if (r < 0.90) {
-        this._startOpponentAttack('hook');
-      } else {
-        this._startOpponentAttack('uppercut');
-      }
-    } else if (this.round === 2) {
-      if (r < 0.42) {
-        this._startOpponentAttack('jab', Math.random() < 0.35 ? 'hook' : null);
-      } else if (r < 0.76) {
-        this._startOpponentAttack('hook');
-      } else {
-        this._startOpponentAttack('uppercut');
-      }
-    } else {
-      // Runde 3: aggressiver Miet-Hai
-      if (r < 0.35) {
-        this._startOpponentAttack('jab', 'hook');
-      } else if (r < 0.68) {
-        this._startOpponentAttack('hook', Math.random() < 0.3 ? 'jab' : null);
-      } else {
-        this._startOpponentAttack('uppercut');
+    const roundTable = cfg.patterns[Math.min(cfg.patterns.length - 1, this.round - 1)];
+    const totalW = roundTable.reduce((acc, entry) => acc + entry.weight, 0);
+    let roll = Math.random() * totalW;
+    let chosen = roundTable[0];
+    for (const entry of roundTable) {
+      roll -= entry.weight;
+      if (roll <= 0) {
+        chosen = entry;
+        break;
       }
     }
+
+    const [first, ...rest] = chosen.seq;
+    this._startOpponentAttack(first, rest);
   }
 
-  _startOpponentAttack(attackId, comboNext = null) {
+  _startOpponentAttack(attackId, followUpSeq = []) {
     const o = this.opp;
-    const atk = MIET_HAI_ATTACKS[attackId];
-    // Runden-Skalierung (bleibt immer fair lesbar!)
-    const speedBonus = (this.round - 1) * 3;
+    const cfg = this.oppConfig;
+    const atk = cfg.attacks[attackId] || cfg.attacks.jab;
+    const speedBonus = (this.round - 1) * cfg.ai.speedPerRound;
     o.currentAttack = atk;
-    o.comboQueued = comboNext;
+    o.comboQueue = [...followUpSeq];
     o.state = OPP_STATE.TELEGRAPH;
-    o.stateTimer = Math.max(18, atk.telegraphBase - speedBonus);
+    o.stateTimer = Math.max(17, atk.telegraphBase - speedBonus);
     o.telegraphFlash = false;
     o.counterGiven = false;
   }
@@ -947,25 +953,31 @@ export class BoxingEngine {
   _resolveOpponentStrike(atk) {
     const p = this.player;
 
-    // 1. Ausgewichen?
     const dodged =
       (p.state === PLAYER_STATE.DODGE_LEFT && atk.dodgeSafe.includes('left')) ||
       (p.state === PLAYER_STATE.DODGE_RIGHT && atk.dodgeSafe.includes('right')) ||
       (p.state === PLAYER_STATE.DUCK && atk.dodgeSafe.includes('duck'));
 
     if (dodged) {
-      // Sauber ausgewichen -> Herzen zurückgewinnen!
       const gain = p.hearts === 0 ? 5 : 2;
       p.hearts = Math.min(MAX_HEARTS, p.hearts + gain);
       this.score += 50;
       return;
     }
 
-    // 2. Geblockt?
+    // Hilfreicher Hinweis, wenn jemand seitlich ausweicht statt sich vor der Erbschaftswelle zu ducken!
+    if (
+      atk.dodgeSafe.length === 1 &&
+      atk.dodgeSafe[0] === 'duck' &&
+      (p.state === PLAYER_STATE.DODGE_LEFT || p.state === PLAYER_STATE.DODGE_RIGHT)
+    ) {
+      this._setCallout(TEXTS.calls.sweepHit, '#ffd040', 38);
+    }
+
     if (p.state === PLAYER_STATE.GUARD) {
       if (atk.blockable) {
         p.hearts = Math.max(0, p.hearts - 1);
-        p.hp = Math.max(1, p.hp - 2); // Minimaler Chip-Schaden
+        p.hp = Math.max(1, p.hp - 2);
         this._triggerShake(4, 2);
         this._spawnSparks(128, 168, 5, '#80d0ff', false);
         this.audio?.playBlock();
@@ -977,15 +989,13 @@ export class BoxingEngine {
         }
         return;
       } else {
-        // Schwerer Schlag durchbricht Deckung!
         this._setCallout(TEXTS.calls.guardBreak, '#ff5050', 36);
       }
     }
 
-    // 3. Treffer kassiert!
     p.hp = Math.max(0, p.hp - atk.damage);
     p.hearts = Math.max(0, p.hearts - atk.heartCost);
-    p.stars = Math.max(0, p.stars - 1); // Treffer kostet 1 Stern (wie im NES-Original!)
+    p.stars = Math.max(0, p.stars - 1);
     p.comboCount = 0;
     p.hitFlash = 10;
     p.bufferedAction = null;
@@ -1010,6 +1020,7 @@ export class BoxingEngine {
   // ---- Knockdown & 10-Count ----
 
   _startKnockdown(who) {
+    const cfg = this.oppConfig;
     this.phase = PHASE.KNOCKDOWN;
     this.audio?.setMusic('none');
     this.audio?.playKnockdown();
@@ -1024,20 +1035,20 @@ export class BoxingEngine {
       this.opp.state = OPP_STATE.KD_FALL;
       this.opp.stateTimer = 36;
       this.opp.currentAttack = null;
-      this.opp.comboQueued = null;
+      this.opp.comboQueue = [];
       this.player.state = PLAYER_STATE.IDLE;
       this.score += 1500;
 
       const isTko = this.roundOppKDs >= 3;
-      // Miet-Hai steht beim 1./2. KD auf (Count 5 bzw. 7), beim 3. in einer Runde = TKO, beim 4. gesamt = KO!
-      const willRise = !isTko && this.opp.kdCountTotal < 4;
+      const willRise = !isTko && this.opp.kdCountTotal <= cfg.ai.maxRiseCount;
+      const riseIdx = Math.min(cfg.ai.riseAtCounts.length - 1, this.opp.kdCountTotal - 1);
       this.kd = {
         who: 'opp',
         count: 0,
         subTimer: 45,
         isTko,
         willRise,
-        riseAt: this.opp.kdCountTotal === 1 ? 4 : (this.opp.kdCountTotal === 2 ? 6 : 8),
+        riseAt: cfg.ai.riseAtCounts[riseIdx] || 6,
         done: false,
       };
       this._setCallout(isTko ? TEXTS.calls.tko : TEXTS.calls.knockdown, '#ffe040', 60);
@@ -1065,8 +1076,9 @@ export class BoxingEngine {
 
   _tickKnockdown(input) {
     const kd = this.kd;
+    const cfg = this.oppConfig;
+    const oppText = this.getCurrentOpponentText();
 
-    // Fall-Animation des Gegners
     if (kd.who === 'opp' && this.opp.state === OPP_STATE.KD_FALL) {
       this.opp.stateTimer--;
       if (this.opp.stateTimer <= 0) {
@@ -1075,19 +1087,17 @@ export class BoxingEngine {
       return;
     }
 
-    // Aufsteh-Animation des Gegners
     if (kd.who === 'opp' && this.opp.state === OPP_STATE.KD_RISE) {
       this.opp.stateTimer--;
       if (this.opp.stateTimer <= 0) {
         this.opp.state = OPP_STATE.IDLE;
-        this.opp.aiCooldown = 45;
+        this.opp.aiCooldown = 42;
         this.phase = PHASE.FIGHT;
-        this.audio?.setMusic('fight');
+        this.audio?.setMusic(cfg.musicTrack || 'fight');
       }
       return;
     }
 
-    // Sofortiger TKO bei 3 Knockdowns in derselben Runde
     if (kd.isTko) {
       kd.subTimer--;
       if (kd.subTimer <= 0) {
@@ -1097,28 +1107,25 @@ export class BoxingEngine {
       return;
     }
 
-    // Spieler kann durch schnelles Tippen aufstehen!
     if (kd.who === 'player' && kd.count >= 1 && kd.count < 10) {
       if (input.anyActionTap) {
         this.player.riseProgress += 14;
         this.audio?.playMenuMove();
         if (this.player.riseProgress >= 100) {
-          // Geschafft! Marx steht auf!
           this.player.hp = Math.round(MAX_HP * (this.roundPlayerKDs === 1 ? 0.55 : 0.35));
           this.player.hearts = START_HEARTS;
           this.player.state = PLAYER_STATE.IDLE;
           this.opp.state = OPP_STATE.IDLE;
-          this.opp.aiCooldown = 55;
+          this.opp.aiCooldown = 52;
           this._setCallout(TEXTS.calls.up, '#50ff70', 45);
           this.audio?.playBell(1);
           this.phase = PHASE.FIGHT;
-          this.audio?.setMusic('fight');
+          this.audio?.setMusic(cfg.musicTrack || 'fight');
           return;
         }
       }
     }
 
-    // 10-Count-Timer (~0.8s pro Zahl = 48 Frames)
     kd.subTimer--;
     if (kd.subTimer <= 0) {
       kd.count++;
@@ -1126,12 +1133,11 @@ export class BoxingEngine {
       this.audio?.playCountTick(kd.count);
 
       if (kd.who === 'opp' && kd.willRise && kd.count >= kd.riseAt) {
-        // Miet-Hai steht auf!
-        const hpRatio = this.opp.kdCountTotal === 1 ? 0.52 : (this.opp.kdCountTotal === 2 ? 0.35 : 0.25);
-        this.opp.hp = Math.round(MAX_HP * hpRatio);
+        const idx = Math.min(cfg.ai.riseHpRatios.length - 1, this.opp.kdCountTotal - 1);
+        this.opp.hp = Math.round(this.opp.maxHp * (cfg.ai.riseHpRatios[idx] || 0.35));
         this.opp.state = OPP_STATE.KD_RISE;
         this.opp.stateTimer = 42;
-        const rq = TEXTS.opponents.mietHai.riseQuotes;
+        const rq = oppText.riseQuotes;
         this._setQuote(rq[(this.opp.kdCountTotal - 1) % rq.length], 95);
         this._setCallout(TEXTS.calls.up, '#ffe040', 35);
         return;
@@ -1152,40 +1158,39 @@ export class BoxingEngine {
     this.audio?.setMusic('none');
 
     if (this.round >= 3) {
-      // Punktentscheid nach Runde 3!
       this._setCallout(TEXTS.calls.timeUp, '#ffe040', 60);
+      const pRatio = this.player.hp / MAX_HP;
+      const oRatio = this.opp.hp / this.opp.maxHp;
       const playerWins =
         this.totalOppKDs > this.totalPlayerKDs ||
-        (this.totalOppKDs === this.totalPlayerKDs && this.player.hp >= this.opp.hp);
+        (this.totalOppKDs === this.totalPlayerKDs && pRatio >= oRatio);
       this._finishMatch(playerWins, 'decision');
       return;
     }
 
-    // Zwischenrunde (Corner Screen)
     this.phase = PHASE.BETWEEN_ROUNDS;
     this.phaseTimer = 0;
     this.cornerBonusUsed = false;
     this.audio?.setMusic('corner');
 
-    // Passenden deutschen Trainer-Tipp auswählen
-    const tips = TEXTS.corner.tips;
+    const oppText = this.getCurrentOpponentText();
     if (this.player.hearts <= 3) {
-      this.cornerTip = tips.lowStamina;
+      this.cornerTip = TEXTS.corner.genericLowStamina;
     } else if (this.round === 1) {
-      this.cornerTip = tips.round1[Math.floor(Math.random() * tips.round1.length)];
+      const r1 = oppText.coachTips.round1;
+      this.cornerTip = r1[Math.floor(Math.random() * r1.length)];
     } else {
-      this.cornerTip = this.player.hp >= this.opp.hp ? tips.round2[0] : tips.losing;
+      const r2 = oppText.coachTips.round2;
+      this.cornerTip = r2[Math.floor(Math.random() * r2.length)];
     }
 
-    // Leichte Erholung zwischen den Runden
     this.player.hp = Math.min(MAX_HP, this.player.hp + 20);
     this.player.hearts = START_HEARTS;
-    this.opp.hp = Math.min(MAX_HP, this.opp.hp + 12);
+    this.opp.hp = Math.min(this.opp.maxHp, this.opp.hp + 12);
   }
 
   _tickBetweenRounds(input) {
     this.phaseTimer++;
-    // Klassisches NES-Select-Recovery in der Rundenpause (einmal pro Pause!)
     if (!this.cornerBonusUsed && input.justPressed.select) {
       this.cornerBonusUsed = true;
       this.player.hp = Math.min(MAX_HP, this.player.hp + 16);
@@ -1201,6 +1206,10 @@ export class BoxingEngine {
   }
 
   _finishMatch(playerWon, method) {
+    const oppText = this.getCurrentOpponentText();
+    const nextOppId = getNextOpponentId(this.oppConfig.id);
+    const isTournamentChampion = Boolean(this.tournamentMode && playerWon && !nextOppId);
+
     this.phase = PHASE.RESULT;
     this.phaseTimer = 0;
     if (playerWon) {
@@ -1211,12 +1220,17 @@ export class BoxingEngine {
       this.opp.state = OPP_STATE.WIN;
       this.audio?.playDefeat();
     }
-    const banners = playerWon ? TEXTS.result.winBanners : TEXTS.result.loseBanners;
+
+    const loseBanners = TEXTS.result.loseBanners;
     this.result = {
       playerWon,
       method,
-      banner: banners[Math.floor(Math.random() * banners.length)],
-      oppQuote: playerWon ? TEXTS.opponents.mietHai.lossQuote : TEXTS.opponents.mietHai.winQuote,
+      nextOppId,
+      isTournamentChampion,
+      banner: isTournamentChampion
+        ? TEXTS.result.tournamentWinBanner
+        : (playerWon ? oppText.winBanner : loseBanners[Math.floor(Math.random() * loseBanners.length)]),
+      oppQuote: playerWon ? oppText.lossQuote : oppText.winQuote,
     };
   }
 
@@ -1227,11 +1241,14 @@ export class BoxingEngine {
       return;
     }
     if (this.phaseTimer > 50 && input.anyConfirm) {
-      this.startNewMatch();
+      if (this.tournamentMode && this.result?.playerWon && this.result?.nextOppId) {
+        this.startNextOpponent();
+      } else {
+        this.startNewMatch(this.oppConfig.id, this.tournamentMode && !this.result?.isTournamentChampion);
+      }
     }
   }
 
-  // Hilfsfunktion: Frame-Name für Sprite-Sheet-Integration (design.art Vertrag)
   getPlayerFrameName() {
     const p = this.player;
     const bob = Math.floor(this.tickCount / 14) % 2 === 0 ? '1' : '2';
@@ -1239,35 +1256,23 @@ export class BoxingEngine {
       return 'hit_flash';
     }
     switch (p.state) {
-      case PLAYER_STATE.IDLE:
-        return `idle_${bob}`;
-      case PLAYER_STATE.GUARD:
-        return 'guard';
-      case PLAYER_STATE.DODGE_LEFT:
-        return 'dodge_left';
-      case PLAYER_STATE.DODGE_RIGHT:
-        return 'dodge_right';
-      case PLAYER_STATE.DUCK:
-        return 'duck';
+      case PLAYER_STATE.IDLE: return `idle_${bob}`;
+      case PLAYER_STATE.GUARD: return 'guard';
+      case PLAYER_STATE.DODGE_LEFT: return 'dodge_left';
+      case PLAYER_STATE.DODGE_RIGHT: return 'dodge_right';
+      case PLAYER_STATE.DUCK: return 'duck';
       case PLAYER_STATE.PUNCH_WINDUP:
       case PLAYER_STATE.PUNCH_ACTIVE:
       case PLAYER_STATE.PUNCH_RECOVER:
         return `punch_${p.punchSide}_${p.punchTarget}`;
-      case PLAYER_STATE.SUPER_WINDUP:
-        return 'super_windup';
+      case PLAYER_STATE.SUPER_WINDUP: return 'super_windup';
       case PLAYER_STATE.SUPER_ACTIVE:
-      case PLAYER_STATE.SUPER_RECOVER:
-        return 'super_punch';
-      case PLAYER_STATE.HIT:
-        return 'hit';
-      case PLAYER_STATE.EXHAUSTED:
-        return `exhausted_${bob}`;
-      case PLAYER_STATE.KNOCKDOWN:
-        return 'ko';
-      case PLAYER_STATE.WIN:
-        return `win_${bob}`;
-      default:
-        return 'idle_1';
+      case PLAYER_STATE.SUPER_RECOVER: return 'super_punch';
+      case PLAYER_STATE.HIT: return 'hit';
+      case PLAYER_STATE.EXHAUSTED: return `exhausted_${bob}`;
+      case PLAYER_STATE.KNOCKDOWN: return 'ko';
+      case PLAYER_STATE.WIN: return `win_${bob}`;
+      default: return 'idle_1';
     }
   }
 
@@ -1285,7 +1290,6 @@ export class BoxingEngine {
       case OPP_STATE.TELEGRAPH: {
         const atk = o.currentAttack?.id || 'jab';
         if (atk === 'jab') return 'jab_telegraph';
-        // Alternierendes NES-Telegraph-Blinken im Konterfenster!
         const flashStep = o.telegraphFlash
           ? (Math.floor(this.tickCount / 3) % 2 === 0 ? '2' : '1')
           : '1';
@@ -1295,25 +1299,17 @@ export class BoxingEngine {
         const atk = o.currentAttack?.id || 'jab';
         return `${atk}_strike`;
       }
-      case OPP_STATE.RECOVER:
-        return `idle_${bob}`;
+      case OPP_STATE.RECOVER: return `idle_${bob}`;
       case OPP_STATE.HIT:
         if (o.hitZone === 'body') return 'hit_body';
         return o.hitSide === 'left' ? 'hit_head_left' : 'hit_head_right';
-      case OPP_STATE.BLOCKED:
-        return 'blocked';
-      case OPP_STATE.STUNNED:
-        return `stunned_${bob}`;
-      case OPP_STATE.KD_FALL:
-        return 'kd_fall';
-      case OPP_STATE.KD_DOWN:
-        return 'kd_down';
-      case OPP_STATE.KD_RISE:
-        return 'kd_rise';
-      case OPP_STATE.WIN:
-        return 'win';
-      default:
-        return 'idle_1';
+      case OPP_STATE.BLOCKED: return 'blocked';
+      case OPP_STATE.STUNNED: return `stunned_${bob}`;
+      case OPP_STATE.KD_FALL: return 'kd_fall';
+      case OPP_STATE.KD_DOWN: return 'kd_down';
+      case OPP_STATE.KD_RISE: return 'kd_rise';
+      case OPP_STATE.WIN: return 'win';
+      default: return 'idle_1';
     }
   }
 }
