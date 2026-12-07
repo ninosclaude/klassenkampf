@@ -46,7 +46,7 @@ y 100..239  floor: flat blue, NO pattern
 ## 4. Sprite sizes
 | Figure | Height | Width (guard) | Notes |
 |---|---|---|---|
-| Marx (back view) | ~72 px | ~40 px | Deliberately smaller and narrower than the opponent; dodge ±17 px plus lean |
+| Marx (back view) | ~83 px | ~46 px | Geometry scale ×1.15 (agreed 2026-12-07); still smaller/narrower than the opponent; dodge ±20 px plus lean |
 | Miet-Hai (front view) | ~150 px | ~80 px | Drawn at geometry scale ×1.3 (bigger shapes, still 1-px outlines, no pixel doubling) |
 | Portraits | 48×48 incl. 2 px frame | | Between rounds / cornerman |
 
