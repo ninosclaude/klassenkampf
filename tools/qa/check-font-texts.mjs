@@ -14,7 +14,7 @@ function collectStrings(obj, prefix = '') {
   if (typeof obj === 'string') {
     out.push({ path: prefix, value: obj });
   } else if (typeof obj === 'function') {
-    out.push({ path: `${prefix}(1)`, value: String(obj(1)) });
+    out.push({ path: `${prefix}(5)`, value: String(obj(5)) });
   } else if (Array.isArray(obj)) {
     obj.forEach((v, i) => out.push(...collectStrings(v, `${prefix}[${i}]`)));
   } else if (obj && typeof obj === 'object') {
@@ -28,11 +28,12 @@ function collectStrings(obj, prefix = '') {
 const allStrings = collectStrings(TEXTS);
 const missing = [];
 for (const { path, value } of allStrings) {
-  assert.ok(!value.toUpperCase().includes('KRONE RICHTEN'), `Unerwünschte Phrase gefunden in ${path}`);
-  const upper = value.toUpperCase();
+  const expanded = value.replace('{N}', '5');
+  assert.ok(!expanded.toUpperCase().includes('KRONE RICHTEN'), `Unerwünschte Phrase gefunden in ${path}`);
+  const upper = expanded.toUpperCase();
   for (const ch of upper) {
     if (!(ch in GLYPHS)) {
-      missing.push({ path, ch, code: ch.codePointAt(0).toString(16), value });
+      missing.push({ path, ch, code: ch.codePointAt(0).toString(16), value: expanded });
     }
   }
 }
@@ -101,7 +102,8 @@ if (wrapPixelText(TEXTS.corner.genericLowStamina, 130, 1).length > 5) {
 }
 
 for (const k of ['prompt', 'audioHint', 'pwaHint', 'gamepadReady', 'chooseHint', 'modeSingle', 'modeTournament']) {
-  checkSingleLine(`title.${k}`, TEXTS.title[k], 246);
+  const val = typeof TEXTS.title[k] === 'function' ? TEXTS.title[k](5) : TEXTS.title[k];
+  checkSingleLine(`title.${k}`, val, 246);
 }
 
 assert.equal(overflows.length, 0, `Text-Box-Überläufe gefunden:\n${overflows.join('\n')}`);

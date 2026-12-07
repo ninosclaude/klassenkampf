@@ -1352,13 +1352,15 @@ export class BoxingEngine {
       this.audio?.playDefeat();
     }
 
+    const tourneyBanner = pickFromBag('result.tourneyWin', TEXTS.result.tournamentWinBanners)
+      .replace('{N}', String(OPPONENT_ORDER.length));
     this.result = {
       playerWon,
       method,
       nextOppId,
       isTournamentChampion,
       banner: isTournamentChampion
-        ? pickFromBag('result.tourneyWin', TEXTS.result.tournamentWinBanners)
+        ? tourneyBanner
         : (playerWon
           ? pickFromBag(`${oppText.id}.winBanner`, oppText.winBanners)
           : pickFromBag('result.loseBanner', TEXTS.result.loseBanners)),

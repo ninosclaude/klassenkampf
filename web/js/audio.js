@@ -133,6 +133,26 @@ const FIGHT_BOSS_TRACK = {
   drums: ['K', 'H', 'S', 'K', 'K', 'H', 'S', 'H'],
 };
 
+// König Leberkäs Endboss-Theme: Fröhlich-wuchtiger 8-Bit-Festzelt-Oompah-Marsch (eigene Komposition)
+const FIGHT_KOENIG_TRACK = {
+  stepMs: 112,
+  lead: [
+    ['G4', 2], ['C5', 2], ['E5', 2], ['G5', 2], ['F5', 1], ['E5', 1], ['D5', 2], ['B4', 2], ['G4', 2],
+    ['A4', 2], ['C5', 2], ['F5', 2], ['E5', 2], ['D5', 2], ['C5', 2], ['B4', 2], ['G4', 2],
+    ['C5', 2], ['G4', 1], ['C5', 1], ['E5', 2], ['C5', 2], ['D5', 2], ['F5', 2], ['A5', 2], ['G5', 2],
+    ['E5', 2], ['D5', 2], ['C5', 2], ['B4', 2], ['C5', 4], [null, 4],
+  ],
+  harmony: [
+    [null, 2], ['E4', 2], [null, 2], ['G4', 2], [null, 2], ['F4', 2], [null, 2], ['D4', 2],
+    [null, 2], ['F4', 2], [null, 2], ['A4', 2], [null, 2], ['G4', 2], [null, 2], ['D4', 2],
+  ],
+  bass: [
+    ['C3', 2], ['G2', 2], ['C3', 2], ['G2', 2], ['G2', 2], ['D3', 2], ['G2', 2], ['D3', 2],
+    ['F2', 2], ['C3', 2], ['F2', 2], ['C3', 2], ['G2', 2], ['D3', 2], ['G2', 2], ['G2', 2],
+  ],
+  drums: ['K', null, 'S', 'H', 'K', null, 'S', 'H'],
+};
+
 // Zwischenrunden-Jingle: Lockerer, aufmunternder 8-Bit-Corner-Groove (eigene Komposition)
 const CORNER_TRACK = {
   stepMs: 150,
@@ -157,6 +177,7 @@ export const TRACKS = {
   fightBot: FIGHT_BOT_TRACK,
   fightBaron: FIGHT_BARON_TRACK,
   fightBoss: FIGHT_BOSS_TRACK,
+  fightKoenig: FIGHT_KOENIG_TRACK,
   corner: CORNER_TRACK,
 };
 
@@ -451,6 +472,12 @@ export class RetroAudio {
       // Baron Monopol: tiefer fallender Warn-Gong für Erbschaftswelle (DUCKEN!)
       this._tone('square', 880, 0, 0.09, 0.28, 440);
       this._tone('triangle', 440, 0.06, 0.14, 0.3, 220);
+    } else if (kind === 'koenigHorn') {
+      // König Leberkäs: wuchtiger Festzelt-Blechbläser-Sweep (DUCKEN!)
+      this._tone('square', 523, 0, 0.06, 0.28);
+      this._tone('square', 659, 0.06, 0.06, 0.28);
+      this._tone('square', 784, 0.12, 0.12, 0.32, 392);
+      this._tone('triangle', 261, 0.04, 0.18, 0.28);
     } else if (kind === 'bossAlarm') {
       // Blech-Baron: schneidender 4-Ton-Feudal-Alarm!
       this._tone('square', 660, 0, 0.045, 0.3);

@@ -11,15 +11,23 @@ import { drawPixelText, drawWrappedPixelText } from './font.js';
 export const LOGICAL_W = 256;
 export const LOGICAL_H = 240;
 
-// Exakte 1:1 48x48 Portrait-Hitboxen auf dem Titelscreen (für Direkt-Tap am iPad)
-export const TITLE_CARD_RECTS = OPPONENT_ORDER.map((id, i) => ({
-  id,
-  index: i,
-  x: 14 + i * 58,
-  y: 72,
-  w: 48,
-  h: 48,
-}));
+// Dynamische 1:1 48x48 Portrait-Hitboxen auf dem Titelscreen (4 Karten: 10px Abstand; 5 Karten: 2px Abstand -> 100% nativ!)
+export function getTitleCardRects() {
+  const n = OPPONENT_ORDER.length;
+  const cardW = 48;
+  const gap = n >= 5 ? 2 : 10;
+  const totalW = n * cardW + (n - 1) * gap;
+  const startX = Math.floor((LOGICAL_W - totalW) / 2);
+  return OPPONENT_ORDER.map((id, i) => ({
+    id,
+    index: i,
+    x: startX + i * (cardW + gap),
+    y: 72,
+    w: cardW,
+    h: 48,
+  }));
+}
+export const TITLE_CARD_RECTS = getTitleCardRects();
 export const TITLE_MODE_RECT = { x: 46, y: 135, w: 164, h: 13 };
 export const TITLE_START_RECT = { x: 24, y: 152, w: 208, h: 16 };
 export const CORNER_BOOST_RECT = { x: 20, y: 174, w: 216, h: 16 };
@@ -168,11 +176,12 @@ export class RetroRenderer {
       drawPixelText(ctx, TEXTS.title.org, 128, 190, C.white, { align: 'center' });
     }
 
-    // 4 auswählbare Gegner-Portraits (1:1 native 48x48 Pixel-Art)
+    // Auswählbare Gegner-Portraits (1:1 native 48x48 Pixel-Art für 4 oder 5 Gegner!)
     const pulse = Math.floor(engine.tickCount / 14) % 2 === 0;
     const selIdx = engine.selectedOpponentIndex;
+    const cards = getTitleCardRects();
 
-    TITLE_CARD_RECTS.forEach((card) => {
+    cards.forEach((card) => {
       const cfg = getOpponentConfig(card.id);
       const isSelected = card.index === selIdx;
       const borderCol = isSelected ? (pulse ? C.gold : C.white) : '#384c78';
@@ -208,8 +217,9 @@ export class RetroRenderer {
       { align: 'center' }
     );
 
-    // Modus-Umschalter (Einzelkampf vs. Turnier 1-4)
+    // Modus-Umschalter (Einzelkampf vs. Turnier 1..N)
     const mr = TITLE_MODE_RECT;
+    const totalOpps = OPPONENT_ORDER.length;
     outlinedRect(
       ctx,
       mr.x,
@@ -221,7 +231,7 @@ export class RetroRenderer {
     );
     drawPixelText(
       ctx,
-      engine.tournamentMode ? TEXTS.title.modeTournament : TEXTS.title.modeSingle,
+      engine.tournamentMode ? TEXTS.title.modeTournament(totalOpps) : TEXTS.title.modeSingle,
       128,
       mr.y + 3,
       engine.tournamentMode ? C.gold : '#b8d4ff',
@@ -247,8 +257,8 @@ export class RetroRenderer {
       const footerText = !uiState.isStandalone
         ? TEXTS.title.pwaHint
         : (engine.tournamentMode
-          ? 'TURNIER: ALLE 4 GEGNER NACHEINANDER!'
-          : `KAMPF ${selIdx + 1}/4: MARX VS. ${selText.name}`);
+          ? `TURNIER: ALLE ${totalOpps} GEGNER NACHEINANDER!`
+          : `KAMPF ${selIdx + 1}/${totalOpps}: MARX VS. ${selText.name}`);
       drawPixelText(ctx, footerText, 128, 226, '#142048', { align: 'center', shadow: null });
     }
   }
@@ -259,14 +269,15 @@ export class RetroRenderer {
     const oppText = engine.getCurrentOpponentText();
     const cfg = engine.oppConfig;
     const boutNum = OPPONENT_ORDER.indexOf(cfg.id) + 1;
+    const totalOpps = OPPONENT_ORDER.length;
 
     rect(ctx, 0, 0, LOGICAL_W, LOGICAL_H, '#0d1428');
     this._drawSnow(ctx, engine);
 
     outlinedRect(ctx, 14, 12, 228, 16, C.apronRed, C.gold);
     const hdr = engine.tournamentMode
-      ? `TURNIER KAMPF ${boutNum}/4 • ${cfg.difficulty}`
-      : `WEIHNACHTS-KAMPF ${boutNum}/4 • ${cfg.difficulty}`;
+      ? `TURNIER KAMPF ${boutNum}/${totalOpps} • ${cfg.difficulty}`
+      : `WEIHNACHTS-KAMPF ${boutNum}/${totalOpps} • ${cfg.difficulty}`;
     drawPixelText(ctx, hdr, 128, 17, C.white, { align: 'center' });
 
     // Marx Box

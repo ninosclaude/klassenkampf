@@ -9,7 +9,7 @@ import {
   RetroRenderer,
   LOGICAL_W,
   LOGICAL_H,
-  TITLE_CARD_RECTS,
+  getTitleCardRects,
   TITLE_MODE_RECT,
   CORNER_BOOST_RECT,
 } from './renderer.js';
@@ -78,7 +78,7 @@ async function boot() {
     const ly = ((e.clientY - rect.top) / Math.max(1, rect.height)) * LOGICAL_H;
 
     if (engine.phase === PHASE.TITLE) {
-      for (const card of TITLE_CARD_RECTS) {
+      for (const card of getTitleCardRects()) {
         if (lx >= card.x - 3 && lx <= card.x + card.w + 3 && ly >= card.y - 3 && ly <= card.y + card.h + 4) {
           engine.tournamentMode = false;
           if (engine.selectedOpponentIndex === card.index) {

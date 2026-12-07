@@ -379,6 +379,101 @@ export const OPPONENTS = {
       ],
     ],
   },
+
+  // 5. Boss (Endboss): König Leberkäs in bayerischer Tracht
+  // Wird in OPPONENT_ORDER freigeschaltet, sobald design.art die freigegebenen Sprites liefert.
+  'koenig-leberkaes': {
+    id: 'koenig-leberkaes',
+    textKey: 'koenigLeberkaes',
+    sheetKey: 'koenig-leberkaes',
+    portraitKey: 'koenig_leberkaes',
+    difficulty: 'ENDBOSS',
+    difficultyColor: '#ff4888',
+    musicTrack: 'fightKoenig',
+    hpMax: 176,
+    guard: {
+      initial: 'high',
+      switchMin: 42,
+      switchMax: 76,
+      armoredHead: false,
+      counterAfterBlocks: 2,
+    },
+    ai: {
+      cooldownByRound: [34, 24, 18],
+      cooldownJitter: 16,
+      tauntChance: 0.12,
+      speedPerRound: 2,
+      maxRiseCount: 3,
+      riseAtCounts: [5, 7, 8],
+      riseHpRatios: [0.70, 0.56, 0.42],
+    },
+    // Signatur: "Brezn-/Festzelt-Schwinger" (Duck-only!) kombiniert mit schnellem Festzelt-Jab & Maßkrug-Hammer
+    attacks: {
+      jab: {
+        id: 'jab',
+        telegraphBase: 28,
+        strikeFrames: 7,
+        recoverFrames: 30,
+        damage: 14,
+        heartCost: 2,
+        blockable: true,
+        dodgeSafe: ['left', 'right', 'duck'],
+        counterTarget: 'head',
+        counterWindowLast: 11,
+        flashAt: 20,
+        audioCue: 'jab',
+        punishHits: 2,
+      },
+      hook: {
+        id: 'hook',
+        telegraphBase: 38, // Brezn-Schwinger -> NUR Ducken!
+        strikeFrames: 9,
+        recoverFrames: 42,
+        damage: 19,
+        heartCost: 3,
+        blockable: false,
+        dodgeSafe: ['duck'],
+        counterTarget: 'body',
+        counterWindowLast: 13,
+        flashAt: 23,
+        audioCue: 'koenigHorn',
+        punishHits: 3,
+      },
+      uppercut: {
+        id: 'uppercut',
+        telegraphBase: 41, // Maßkrug-Hammer -> seitlich ausweichen!
+        strikeFrames: 9,
+        recoverFrames: 44,
+        damage: 25,
+        heartCost: 4,
+        blockable: false,
+        dodgeSafe: ['left', 'right'],
+        counterTarget: 'head',
+        counterWindowLast: 14,
+        flashAt: 24,
+        audioCue: 'bossAlarm',
+        punishHits: 3,
+      },
+    },
+    patterns: [
+      [
+        { weight: 30, seq: ['jab'] },
+        { weight: 26, seq: ['jab', 'hook'] },
+        { weight: 22, seq: ['hook'] },
+        { weight: 22, seq: ['uppercut'] },
+      ],
+      [
+        { weight: 32, seq: ['jab', 'hook'] },
+        { weight: 34, seq: ['hook', 'uppercut'] },
+        { weight: 34, seq: ['uppercut'] },
+      ],
+      [
+        { weight: 36, seq: ['jab', 'hook', 'uppercut'] },
+        { weight: 34, seq: ['hook', 'uppercut'] },
+        { weight: 30, seq: ['uppercut'] },
+      ],
+    ],
+  },
 };
 
 export function getOpponentConfig(id) {

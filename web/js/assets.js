@@ -17,6 +17,7 @@ export class AssetStore {
       this._loadSheet('bonus-bot', `${this.basePath}/bonus-bot.json`),
       this._loadSheet('baron-monopol', `${this.basePath}/baron-monopol.json`),
       this._loadSheet('blech-baron', `${this.basePath}/blech-baron.json`),
+      this._loadSheet('koenig-leberkaes', `${this.basePath}/koenig-leberkaes.json`),
       this._loadSheet('portraits', `${this.basePath}/portraits.json`),
       this._loadHud(`${this.basePath}/hud.json`),
       this._loadImage('ring', `${this.basePath}/ring.png`),
