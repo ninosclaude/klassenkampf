@@ -473,13 +473,14 @@ export class RetroRenderer {
       const oFill = Math.ceil((engine.opp.hp / MAX_HP) * bo.w);
       rect(ctx, bo.x, bo.y, oFill, bo.h, bo.color);
 
-      // Punkte
+      // Punkte (2px Luft über dem unteren HUD-Rahmen)
       const pts = s.points;
+      const ptsY = Math.max(25, pts.y - 2);
       if (engine.player.hearts === 0 && Math.floor(engine.tickCount / 14) % 2 === 0) {
-        drawPixelText(ctx, TEXTS.hud.exhausted, pts.x + Math.floor(pts.w / 2), pts.y, '#ff78a8', { align: 'center', shadow: null });
+        drawPixelText(ctx, TEXTS.hud.exhausted, pts.x + Math.floor(pts.w / 2), ptsY, '#ff78a8', { align: 'center', shadow: null });
       } else {
-        drawPixelText(ctx, `${TEXTS.hud.points}:`, pts.x, pts.y, '#98e0b0', { shadow: null });
-        drawPixelText(ctx, String(engine.score).padStart(6, '0'), pts.x + pts.w, pts.y, C.white, { align: 'right', shadow: null });
+        drawPixelText(ctx, `${TEXTS.hud.points}:`, pts.x, ptsY, '#98e0b0', { shadow: null });
+        drawPixelText(ctx, String(engine.score).padStart(6, '0'), pts.x + pts.w, ptsY, C.white, { align: 'right', shadow: null });
       }
 
       // Timer & Runde

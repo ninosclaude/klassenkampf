@@ -100,6 +100,20 @@ async function boot() {
     }
   }, { passive: false });
 
+  const swapAbBtn = document.getElementById('btn-swap-ab');
+  function syncSwapAbBtn() {
+    swapAbBtn.textContent = `A/B TAUSCHEN: ${input.swapAB ? 'AN' : 'AUS'}`;
+    swapAbBtn.classList.toggle('primary', input.swapAB);
+  }
+  syncSwapAbBtn();
+  swapAbBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.unlock();
+    input.toggleSwapAB();
+    audio.playMenuMove();
+    syncSwapAbBtn();
+  }, { passive: false });
+
   document.getElementById('btn-resume').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     engine.paused = false;

@@ -33,6 +33,7 @@ export class InputManager {
     // Gamepad-Status (inkl. 8BitDo-Erkennung beim ersten Knopfdruck unter Safari)
     this.gamepadConnected = false;
     this.gamepadName = '';
+    this.swapAB = this._loadSwapAB();
     this._gpPrevDown = false;
     this._gpDownReleaseAge = 999;
     this._gpDuckLatch = 0;
@@ -90,6 +91,22 @@ export class InputManager {
 
   onGamepadChange(cb) {
     this._notifyGamepadChange = cb;
+  }
+
+  _loadSwapAB() {
+    try {
+      return window.localStorage?.getItem('klassenkampf_swap_ab') === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  toggleSwapAB() {
+    this.swapAB = !this.swapAB;
+    try {
+      window.localStorage?.setItem('klassenkampf_swap_ab', this.swapAB ? '1' : '0');
+    } catch {}
+    return this.swapAB;
   }
 
   bindTouchButtons(root) {
@@ -205,9 +222,11 @@ export class InputManager {
     // Verbindliches NES-Original-Schlag-Mapping:
     // B (buttons[0], Fallback X=buttons[2]) = Linker Schlag
     // A (buttons[1]) = Rechter Schlag
-    // Oben + A/B = Kopfschlag, neutral + A/B = Körperschlag
-    const punchLeft = btn(0) || btn(2);
-    const punchRight = btn(1);
+    // Optional per Pausenmenü-Schalter "A/B TAUSCHEN" invertierbar (für unterschiedliche 8BitDo-Modi)
+    const leftBtnIdx = this.swapAB ? 1 : 0;
+    const rightBtnIdx = this.swapAB ? 0 : 1;
+    const punchLeft = btn(leftBtnIdx) || btn(2);
+    const punchRight = btn(rightBtnIdx);
     if (punchLeft) {
       if (up) state.headLeft = true;
       else state.bodyLeft = true;
