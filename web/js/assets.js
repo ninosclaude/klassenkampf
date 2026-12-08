@@ -5,9 +5,10 @@
 export class AssetStore {
   constructor(basePath = './assets') {
     this.basePath = basePath;
-    this.sheets = {}; // { marx, 'miet-hai', portraits }
-    this.images = {}; // { ring, title }
+    this.sheets = {}; // { marx, 'miet-hai', portraits, ... }
+    this.images = {}; // { ring, title, logo, logoSmall }
     this.hud = null;  // { image, slots, w, h }
+    this.controller = null; // { image, frames, wings, ... }
   }
 
   async loadAll() {
@@ -20,6 +21,7 @@ export class AssetStore {
       this._loadSheet('koenig-leberkaes', `${this.basePath}/koenig-leberkaes.json`),
       this._loadSheet('portraits', `${this.basePath}/portraits.json`),
       this._loadHud(`${this.basePath}/hud.json`),
+      this._loadController(`${this.basePath}/controller.json`),
       this._loadImage('ring', `${this.basePath}/ring.png`),
       this._loadImage('title', `${this.basePath}/title.png`),
       this._loadImage('logo', `${this.basePath}/logo.png`),
@@ -64,6 +66,23 @@ export class AssetStore {
       };
     } catch {
       // Fallback HUD bleibt aktiv
+    }
+  }
+
+  async _loadController(jsonUrl) {
+    try {
+      const res = await fetch(jsonUrl, { cache: 'no-store' });
+      if (!res.ok) return;
+      const manifest = await res.json();
+      if (!manifest || !manifest.image || !manifest.frames || !manifest.wings) return;
+      const img = await this._fetchImage(`${this.basePath}/${manifest.image}`);
+      if (!img) return;
+      this.controller = {
+        ...manifest,
+        image: img,
+      };
+    } catch {
+      // Prozeduraler NES-Controller-Fallback bleibt aktiv
     }
   }
 

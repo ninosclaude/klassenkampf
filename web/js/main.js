@@ -1,6 +1,6 @@
 // Einstiegspunkt: Fixer 60-Hz-Logik-Akkumulator (120-Hz-ProMotion-sicher!),
 // entkoppeltes Retina-Rendering (256x240 ganzzahlig skaliert via visualViewport),
-// iPadOS Safari Audio-Unlock, PWA-Service-Worker und UI-Anbindung.
+// virtueller NES-Controller mit Auto-Hide bei echtem Gamepad, iPadOS Safari Audio-Unlock & PWA-SW.
 
 import { BoxingEngine, PHASE, TICK_HZ } from './engine.js';
 import { RetroAudio } from './audio.js';
@@ -14,6 +14,7 @@ import {
   CORNER_BOOST_RECT,
 } from './renderer.js';
 import { InputManager } from './input.js';
+import { VirtualNesController } from './controller-ui.js';
 import { TEXTS } from './texts.js';
 
 export function createFixedStepper(hz = TICK_HZ, maxTicksPerFrame = 5) {
@@ -38,13 +39,14 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 }
 
 async function boot() {
+  const appShell = document.getElementById('app');
   const canvas = document.getElementById('game-canvas');
   const stageWrap = document.getElementById('stage-wrap');
-  const superBtn = document.getElementById('btn-super');
-  const audioBtn = document.getElementById('btn-audio');
   const audioUnlockPill = document.getElementById('btn-audio-unlock');
-  const pauseBtn = document.getElementById('btn-pause');
+  const audioUnlockPillGp = document.getElementById('btn-audio-unlock-gp');
   const gpBadge = document.getElementById('gamepad-badge');
+  const starBadge = document.getElementById('star-badge');
+  const legendBa = document.getElementById('legend-ba');
   const pauseModal = document.getElementById('pause-modal');
   const resultBar = document.getElementById('result-actions');
   const nextOppBtn = document.getElementById('btn-next-opp');
@@ -55,7 +57,31 @@ async function boot() {
   const renderer = new RetroRenderer(canvas, assets);
   const input = new InputManager(() => audio.unlock());
 
-  input.bindTouchButtons(document);
+  function toggleMuteUI() {
+    audio.unlock();
+    audio.toggleMute();
+  }
+
+  function togglePauseUI() {
+    audio.unlock();
+    if (engine.phase === PHASE.FIGHT || engine.phase === PHASE.ROUND_INTRO || engine.phase === PHASE.KNOCKDOWN) {
+      engine.togglePause();
+      syncOverlays();
+    } else {
+      pauseModal.classList.toggle('is-open');
+    }
+  }
+
+  const controllerUI = new VirtualNesController({
+    leftCanvas: document.getElementById('wing-left-canvas'),
+    rightCanvas: document.getElementById('wing-right-canvas'),
+    miniTonCanvas: document.getElementById('mini-ton-canvas'),
+    miniPauseCanvas: document.getElementById('mini-pause-canvas'),
+    assets,
+    input,
+    onToggleMute: toggleMuteUI,
+    onTogglePause: togglePauseUI,
+  });
 
   // Jede erste echte Bildschirm-Berührung (touchstart / pointerdown / click) entsperrt iPadOS Safari Audio
   const unlockOnce = () => audio.unlock();
@@ -64,10 +90,10 @@ async function boot() {
   window.addEventListener('click', unlockOnce, { passive: true });
 
   // Canvas-Tap:
-  // - Blockiert, wenn Pause-Modal offen ist (#6)
-  // - Titelscreen: Direkt-Tap auf 4 Portraits & Modus-Schalter
-  // - Zwischenrunde: Direkt-Tap auf Extra-Kraft-Schub-Box (#8)
-  // - Knockdown / Menüs: Aufsteh-Tap / Weiter (#4)
+  // - Blockiert, wenn Pause-Modal offen ist
+  // - Titelscreen: Direkt-Tap auf 5 Portraits & Modus-Schalter
+  // - Zwischenrunde: Direkt-Tap auf Extra-Kraft-Schub-Box
+  // - Knockdown / Menüs: Aufsteh-Tap / Weiter
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     audio.unlock();
@@ -120,38 +146,22 @@ async function boot() {
     }
   });
 
-  function toggleMuteUI() {
-    audio.unlock();
-    const muted = audio.toggleMute();
-    audioBtn.textContent = muted ? 'AUS' : 'TON';
-    audioBtn.setAttribute('aria-label', muted ? TEXTS.hud.audioOff : TEXTS.hud.audioOn);
-  }
-
-  audioBtn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    toggleMuteUI();
-  }, { passive: false });
-
-  audioUnlockPill.addEventListener('pointerdown', (e) => {
+  const handleAudioUnlockTap = (e) => {
     e.preventDefault();
     audio.unlock();
-  }, { passive: false });
-
-  pauseBtn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    audio.unlock();
-    if (engine.phase === PHASE.FIGHT || engine.phase === PHASE.ROUND_INTRO || engine.phase === PHASE.KNOCKDOWN) {
-      engine.togglePause();
-      syncOverlays();
-    } else {
-      pauseModal.classList.toggle('is-open');
-    }
-  }, { passive: false });
+  };
+  audioUnlockPill?.addEventListener('pointerdown', handleAudioUnlockTap, { passive: false });
+  audioUnlockPillGp?.addEventListener('pointerdown', handleAudioUnlockTap, { passive: false });
 
   const swapAbBtn = document.getElementById('btn-swap-ab');
   function syncSwapAbBtn() {
     swapAbBtn.textContent = `A/B TAUSCHEN: ${input.swapAB ? 'AN' : 'AUS'}`;
     swapAbBtn.classList.toggle('primary', input.swapAB);
+    if (legendBa) {
+      legendBa.innerHTML = input.swapAB
+        ? '<strong>A</strong> LINKS • <strong>B</strong> RECHTS'
+        : '<strong>B</strong> LINKS • <strong>A</strong> RECHTS';
+    }
   }
   syncSwapAbBtn();
   swapAbBtn.addEventListener('pointerdown', (e) => {
@@ -206,16 +216,26 @@ async function boot() {
     engine.returnToTitle();
   }, { passive: false });
 
-  input.onGamepadChange(() => {
-    gpBadge.classList.toggle('is-connected', input.gamepadConnected);
-    gpBadge.textContent = input.gamepadConnected ? TEXTS.hud.gamepadBadgeOk : 'PAD';
-  });
+  function syncGamepadLayout() {
+    const connected = input.gamepadConnected;
+    appShell.classList.toggle('has-gamepad', connected);
+    if (gpBadge) {
+      gpBadge.classList.toggle('is-connected', connected);
+      gpBadge.textContent = connected ? TEXTS.hud.gamepadBadgeOk : 'TOUCH-NES';
+    }
+    if (connected) {
+      controllerUI.clearActivePointers();
+    }
+    // Layout-Wechsel sofort auf Canvas & Controller-Wings anwenden (Integer-Skalierung bleibt exakt!)
+    resizeCanvas();
+  }
+
+  input.onGamepadChange(syncGamepadLayout);
 
   // Ganzzahlige Pixel-Skalierung (visualViewport minus Docks/Safe-Area) + 2x Retina Backing-Store
   function resizeCanvas() {
     const rect = stageWrap.getBoundingClientRect();
     const vv = window.visualViewport;
-    // Begrenze Höhe zusätzlich auf visualViewport für iPadOS Safari Adressleisten-Übergänge
     const maxH = vv ? Math.min(rect.height, vv.height - 12) : rect.height;
     const availW = Math.max(1, Math.floor(rect.width - 6));
     const availH = Math.max(1, Math.floor(maxH - 6));
@@ -231,6 +251,7 @@ async function boot() {
       cssH = Math.floor(LOGICAL_H * ratio);
     }
     renderer.setDisplaySize(cssW, cssH, window.devicePixelRatio || 1);
+    controllerUI.resize();
   }
 
   window.addEventListener('resize', resizeCanvas);
@@ -240,8 +261,10 @@ async function boot() {
 
   function syncOverlays() {
     const hasStar = engine.player.stars > 0 && engine.phase === PHASE.FIGHT && engine.player.hearts > 0;
-    superBtn.classList.toggle('has-star', hasStar);
-    superBtn.dataset.stars = String(engine.player.stars);
+    if (starBadge) {
+      starBadge.classList.toggle('has-star', hasStar);
+      starBadge.textContent = hasStar ? `★ ${engine.player.stars} START!` : `★ ${engine.player.stars}`;
+    }
 
     if (engine.phase === PHASE.FIGHT || engine.phase === PHASE.ROUND_INTRO || engine.phase === PHASE.KNOCKDOWN) {
       pauseModal.classList.toggle('is-open', engine.paused);
@@ -250,22 +273,31 @@ async function boot() {
     const showNext = Boolean(engine.phase === PHASE.RESULT && engine.result?.nextOppId && engine.result?.playerWon);
     nextOppBtn.style.display = showNext ? '' : 'none';
 
-    // Safari-Audio-Unlock-Pill nur zeigen, wenn Spieler (z.B. per Gamepad) schon im Spiel ist,
-    // Audio aber noch auf eine erste Bildschirm-Berührung wartet
     const needsAudioTap = !audio.isReady() && !audio.muted && engine.phase !== PHASE.TITLE;
-    audioUnlockPill.classList.toggle('is-visible', needsAudioTap);
+    audioUnlockPill?.classList.toggle('is-visible', needsAudioTap);
+    audioUnlockPillGp?.classList.toggle('is-visible', needsAudioTap);
+
+    controllerUI.render({
+      muted: audio.muted,
+      hasStar,
+      tickCount: engine.tickCount,
+    });
   }
 
-  // Externe Assets (design.art) vor erstem Frame laden (max. 400ms Timeout)
+  // Externe Assets (design.art) vor erstem Frame laden (max. 500ms Timeout)
   await Promise.race([
     assets.loadAll(),
-    new Promise((r) => setTimeout(r, 400)),
+    new Promise((r) => setTimeout(r, 500)),
   ]);
+  resizeCanvas();
 
-  // Optionaler QA-/Vorschau-Shortcut (?preview=fight|intro|corner|win&opp=miet-hai|kryptobro|baron-monopol|tech-millionaer|koenig-leberkaes)
+  // Optionaler QA-/Vorschau-Shortcut (?preview=fight|intro|corner|win&opp=miet-hai|kryptobro|baron-monopol|tech-millionaer|koenig-leberkaes&quote=1&simGamepad=1)
   const params = new URLSearchParams(window.location.search);
   const previewMode = params.get('preview');
   const previewOpp = params.get('opp');
+  if (params.get('simGamepad') === '1') {
+    input.setSimulatedGamepad(true);
+  }
   if (previewOpp) {
     engine.selectOpponentById(previewOpp);
   }
@@ -273,6 +305,10 @@ async function boot() {
     engine.startNewMatch(previewOpp || null);
     engine.phase = PHASE.FIGHT;
     engine.player.stars = 1;
+    if (params.get('quote') === '1') {
+      engine.quoteBanner = { text: TEXTS.marxQuips.counter[4], timer: 600 };
+      engine.callout = { text: TEXTS.calls.counter, color: '#ffe040', timer: 120, maxTimer: 120 };
+    }
   } else if (previewMode === 'intro') {
     engine.startNewMatch(previewOpp || null);
   } else if (previewMode === 'corner') {
@@ -316,7 +352,6 @@ async function boot() {
 
     stepFixed(delta, () => {
       input.poll();
-      // Falls Pause-Modal auf Titelscreen/Intro offen ist: Escape/Select/Start schließt es, blockiert Eingaben dahinter!
       const modalOpenOutsideFight = pauseModal.classList.contains('is-open') && !engine.paused;
       if (modalOpenOutsideFight) {
         if (input.justPressed.pause || input.justPressed.select || input.justPressed.confirm) {
@@ -334,5 +369,5 @@ async function boot() {
   }
 
   requestAnimationFrame(frame);
-  window.__KLASSENKAMPF__ = { engine, assets, audio, input, resizeCanvas };
+  window.__KLASSENKAMPF__ = { engine, assets, audio, input, controllerUI, resizeCanvas };
 }

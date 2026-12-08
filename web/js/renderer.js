@@ -411,21 +411,28 @@ export class RetroRenderer {
     // 5. Treffer-Funken / Sterne
     this._drawParticles(ctx, engine);
 
-    // 6. Spruch-Banner NUR in ruhigen Momenten (NIE bei Telegraph/Strike) genau im oberen Band y=40..51
+    // 6. Spruch-Banner NUR in ruhigen Momenten (NIE bei Telegraph/Strike) am unteren Rand y=227..238
+    // -> hält HUD (y=0..38), UNTERSCHLEISSHEIM-Banner (y=40..51), Die-Linke-Logos (y=52..77) & Gegner-Tells frei!
     const canShowQuote =
       engine.quoteBanner &&
       engine.opp.state !== OPP_STATE.TELEGRAPH &&
       engine.opp.state !== OPP_STATE.STRIKE;
     if (canShowQuote) {
       const isMarx = engine.quoteBanner.text.startsWith('MARX:');
-      outlinedRect(ctx, 6, 40, 244, 11, isMarx ? '#281018' : '#0c1430', isMarx ? '#ff6068' : C.gold);
-      drawPixelText(ctx, engine.quoteBanner.text, 128, 42, isMarx ? '#ffe898' : C.white, { align: 'center', shadow: null });
+      outlinedRect(ctx, 6, 227, 244, 11, isMarx ? '#281018' : '#0c1430', isMarx ? '#ff6068' : C.gold);
+      drawPixelText(ctx, engine.quoteBanner.text, 128, 229, isMarx ? '#ffe898' : C.white, { align: 'center', shadow: null });
     }
 
-    // 7. Callout (KONTER!, STERN!, RUNDE 1, K.O.!, ZEIT UM!) — bei aktivem Spruchband ab y=56, nie überlappend!
+    // 7. 10-Count-Status früh bestimmen, damit Callout beim Count sauber drüber sitzt
+    const showCount =
+      (engine.phase === PHASE.KNOCKDOWN && engine.kd.count > 0 && !engine.kd.isTko) ||
+      (engine.phase === PHASE.FINISH_HOLD && engine.kd.count >= 10 && engine.pendingFinish?.method === 'ko');
+
+    // Callout (KONTER!, STERN!, RUNDE 1, K.O.!, ZEIT UM!) — bei y=104 (beim Count y=84),
+    // nie über UNTERSCHLEISSHEIM (y=40..51) und nie über dem Spruchbalken (y=227..238)!
     if (engine.callout) {
-      const baseCallY = canShowQuote ? 56 : 52;
-      const lift = canShowQuote ? 0 : Math.min(4, Math.floor((engine.callout.maxTimer - engine.callout.timer) * 0.2));
+      const baseCallY = showCount ? 84 : 104;
+      const lift = Math.min(4, Math.floor((engine.callout.maxTimer - engine.callout.timer) * 0.2));
       const y = baseCallY - lift;
       drawPixelText(ctx, engine.callout.text, 128, y, engine.callout.color, {
         scale: engine.callout.text.length <= 9 ? 2 : 1,
@@ -436,9 +443,6 @@ export class RetroRenderer {
     }
 
     // 8. 10-Count bei Knockdown (bleibt auch bei "10" im FINISH_HOLD 1,5 s sichtbar!)
-    const showCount =
-      (engine.phase === PHASE.KNOCKDOWN && engine.kd.count > 0 && !engine.kd.isTko) ||
-      (engine.phase === PHASE.FINISH_HOLD && engine.kd.count >= 10 && engine.pendingFinish?.method === 'ko');
     if (showCount) {
       drawPixelText(ctx, String(engine.kd.count), 128, 108, C.gold, {
         scale: 3,
@@ -1038,6 +1042,8 @@ export class RetroRenderer {
 
   _drawParticles(ctx, engine) {
     for (const p of engine.particles) {
+      // Banner-Streifen y=40..51 (UNTERSCHLEISSHEIM) immer frei halten
+      if (p.y < 54) continue;
       if (p.star) {
         rect(ctx, p.x - 2, p.y, 5, 1, p.color);
         rect(ctx, p.x, p.y - 2, 1, 5, p.color);

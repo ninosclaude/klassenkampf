@@ -1,20 +1,15 @@
-/* Klassenkampf — Weihnachtsedition: iPad-First Fullscreen PWA Stylesheet
-   Kein Scrollen, kein Zoomen, keine Textauswahl, keine Finger-Verdeckung des Spielgeschehens. */
+/* Klassenkampf — Weihnachtsedition: 1987-NES-Pixelstil & iPad-First Fullscreen PWA
+   Kein Scrollen, kein Zoomen, keine Textauswahl, ganzzahlige Pixel-Skalierung. */
 
 :root {
   --bg: #070b18;
   --panel: #10172c;
-  --panel-border: #2a3960;
+  --panel-border: #485880;
   --red: #d81e28;
   --red-dark: #8e1018;
   --gold: #f8d030;
-  --gold-dark: #9c7408;
-  --blue: #2068c8;
-  --blue-dark: #143f80;
-  --green: #1e964a;
-  --green-dark: #105c2c;
   --text: #f0f4ff;
-  --muted: #90a4c8;
+  --muted: #98acd0;
 }
 
 *,
@@ -41,23 +36,69 @@ body {
   overscroll-behavior: none;
 }
 
-/* Haupt-Layout: Querformat (iPad Pro 13" 1366x1032 -> 4x = 1024x960 + ~156px Docks;
-   iPad Air 1180x820 -> 3x = 768x720) */
+/* Haupt-Layout: Querformat (iPad Pro 13" 1366x1032 -> 4x = 1024x960 + 2x 152px NES-Wings) */
 .app-shell {
+  position: relative;
   display: grid;
-  grid-template-columns: clamp(144px, 11.4vw, 158px) 1fr clamp(144px, 11.4vw, 158px);
+  grid-template-columns: clamp(144px, 11.4vw, 156px) 1fr clamp(144px, 11.4vw, 156px);
   grid-template-rows: 1fr;
   width: 100vw;
   height: 100dvh;
   padding:
-    max(6px, env(safe-area-inset-top))
-    max(6px, env(safe-area-inset-right))
-    max(6px, env(safe-area-inset-bottom))
-    max(6px, env(safe-area-inset-left));
-  gap: 6px;
+    max(4px, env(safe-area-inset-top))
+    max(4px, env(safe-area-inset-right))
+    max(4px, env(safe-area-inset-bottom))
+    max(4px, env(safe-area-inset-left));
+  gap: 4px;
   align-items: stretch;
   justify-items: stretch;
-  background: radial-gradient(circle at 50% 35%, #121c38 0%, #070b18 75%);
+  background: #070b18;
+}
+
+/* Auto-Hide bei echtem Gamepad: beide Touch-Controller-Hälften ausblenden, Ring zentrieren & maximieren! */
+.app-shell.has-gamepad {
+  grid-template-columns: 1fr;
+}
+
+.app-shell.has-gamepad .dock {
+  display: none;
+}
+
+/* Minimale NES-Eckleiste für TON / PAD OK / PAUSE im Gamepad-Modus */
+.gamepad-corner-bar {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  display: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.app-shell.has-gamepad .gamepad-corner-bar {
+  display: flex;
+}
+
+.corner-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.corner-right {
+  align-items: flex-end;
+}
+
+.mini-pixel-btn {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 3px 3px 0 #000000;
 }
 
 /* Zentrale Spielfläche */
@@ -75,189 +116,111 @@ body {
   display: block;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  border: 3px solid #26345a;
-  box-shadow: 0 0 0 2px #000000, 0 10px 30px rgba(0, 0, 0, 0.75);
+  border: 3px solid #2e3d66;
+  box-shadow: 0 0 0 2px #000000, 0 10px 28px rgba(0, 0, 0, 0.8);
   background: #0b1024;
   touch-action: none;
 }
 
-/* Linkes & Rechtes Touch-Dock im Letterbox-Bereich */
+/* Linkes & Rechtes NES-Controller-Dock */
 .dock {
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: space-between;
-  padding: 6px;
-  background: rgba(16, 23, 44, 0.72);
-  border: 2px solid var(--panel-border);
-  border-radius: 14px;
+  gap: 6px;
+  padding: 4px 1px;
   min-width: 0;
   min-height: 0;
 }
 
-.dock-header {
+.dock-status {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: stretch;
+  gap: 5px;
 }
 
-.dock-top-bar {
+.dock-status-right {
+  align-items: stretch;
+}
+
+.wing-stage {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
 }
 
-.dock-top-right {
-  justify-content: flex-end;
-}
-
-.mini-btn {
-  appearance: none;
-  border: 2px solid #3c5080;
-  background: #172242;
-  color: var(--text);
-  border-radius: 10px;
-  min-width: 48px;
-  min-height: 40px;
-  padding: 0 8px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
+.wing-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
   touch-action: none;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000000;
 }
 
-.mini-btn:active {
-  transform: scale(0.94);
-  background: #283a6c;
-}
-
-.gp-badge {
+/* NES-Pixel-Badges & Belegungshilfe (0px border-radius, harte Pixelkanten) */
+.nes-badge {
+  display: block;
+  width: 100%;
+  text-align: center;
   font-size: 11px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #141c34;
-  border: 1px solid #2a3860;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 4px 6px;
+  border-radius: 0;
+  background: #0e162c;
+  border: 2px solid #485880;
+  box-shadow: 2px 2px 0 #000000;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.gp-badge.is-connected {
+.nes-badge.is-connected {
   color: #70ff98;
-  border-color: #36b864;
-  background: #103220;
+  border-color: #38c868;
+  background: #0d2b1a;
 }
 
-.pad-group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: auto;
-  margin-bottom: auto;
+.star-badge {
+  color: #8896b8;
 }
 
-.dodge-row,
-.punch-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.star-badge.has-star {
+  color: #1c1000;
+  background: var(--gold);
+  border-color: #ffffff;
+  box-shadow: 0 0 12px rgba(248, 208, 48, 0.7), 2px 2px 0 #000000;
 }
 
-/* Arcade-Touch-Buttons */
-.arcade-btn {
-  appearance: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 68px;
-  padding: 8px 4px;
-  border-radius: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  font-family: inherit;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  touch-action: none;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
-  transition: transform 0.04s linear, filter 0.05s linear;
-}
-
-.arcade-btn.is-pressed,
-.arcade-btn:active {
-  transform: translateY(3px) scale(0.97);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
-  filter: brightness(1.22);
-}
-
-.btn-icon {
-  font-size: 20px;
-  line-height: 1;
-}
-
-.btn-sub {
-  font-size: 17px;
-  line-height: 1;
-  color: #ffe890;
-}
-
-.btn-label {
-  font-size: 12px;
-  line-height: 1.1;
+.nes-legend {
+  width: 100%;
+  padding: 6px 5px;
+  background: #0c1226;
+  border: 2px solid #3c4d78;
+  box-shadow: 2px 2px 0 #000000;
+  border-radius: 0;
+  font-size: 10px;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  color: #c8d6f0;
   text-align: center;
 }
 
-/* Farb-Kodierung für sofortige Lesbarkeit */
-.btn-guard {
-  background: linear-gradient(180deg, #2b5cb8 0%, #1a3b7a 100%);
-  min-height: 58px;
+.nes-legend strong {
+  color: var(--gold);
+  font-weight: 800;
 }
 
-.btn-dodge {
-  background: linear-gradient(180deg, #27488a 0%, #192f5e 100%);
-  min-height: 86px;
-}
-
-.btn-duck {
-  background: linear-gradient(180deg, #233c70 0%, #16274b 100%);
-  min-height: 58px;
-}
-
-.btn-head {
-  background: linear-gradient(180deg, #e02832 0%, #9c141c 100%);
-  min-height: 78px;
-}
-
-.btn-body {
-  background: linear-gradient(180deg, #b82038 0%, #781224 100%);
-  min-height: 78px;
-}
-
-.btn-super {
-  background: linear-gradient(180deg, #3c3824 0%, #242014 100%);
-  border-color: #665828;
-  color: #b8a878;
-  min-height: 62px;
-}
-
-.btn-super.has-star {
-  background: linear-gradient(180deg, #ffd838 0%, #d49010 100%);
-  border-color: #fff6b0;
-  color: #3a1400;
-  box-shadow: 0 0 18px rgba(255, 216, 56, 0.65), 0 4px 0 #704800;
-  animation: pulse-star 0.7s infinite alternate;
-}
-
-@keyframes pulse-star {
-  from { filter: brightness(1); }
-  to { filter: brightness(1.18); }
-}
-
-/* iPadOS Safari Audio-Unlock-Pill im linken Dock (verdeckt niemals das Canvas/HUD!) */
+/* iPadOS Safari Audio-Unlock-Pill im NES-Pixelstil (verdeckt niemals das Canvas/HUD!) */
 .audio-unlock-pill {
   display: none;
   width: 100%;
@@ -266,10 +229,12 @@ body {
   background: #1a2444;
   color: var(--gold);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
-  padding: 6px 6px;
-  border-radius: 8px;
+  letter-spacing: 0.05em;
+  padding: 5px 6px;
+  border-radius: 0;
+  box-shadow: 2px 2px 0 #000000;
   cursor: pointer;
   touch-action: none;
   text-align: center;
@@ -279,16 +244,16 @@ body {
   display: block;
 }
 
-/* Ergebnis-Buttons sitzen sauber im unteren Bereich ohne Doppelung */
+/* Ergebnis-Buttons im NES-9-Slice-Stil am unteren Rand des Result-Screens */
 .result-actions {
   position: absolute;
-  bottom: 24px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
   display: none;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   z-index: 10;
 }
 
@@ -296,7 +261,43 @@ body {
   display: flex;
 }
 
-/* Pause- & Steuerungs-Modal */
+/* 9-Slice NES-Pixel-Buttons (design.art btn9*.png, 48x48 mit 16px Slice) */
+.overlay-btn {
+  appearance: none;
+  border: 12px solid transparent;
+  border-image-source: url('../assets/btn9.png');
+  border-image-slice: 16 fill;
+  border-image-width: 12px;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #000000;
+  padding: 2px 8px;
+  border-radius: 0;
+  image-rendering: pixelated;
+  cursor: pointer;
+  touch-action: none;
+  filter: drop-shadow(3px 3px 0 #000000);
+}
+
+.overlay-btn.primary {
+  border-image-source: url('../assets/btn9-primary.png');
+  color: #fff6c8;
+}
+
+.overlay-btn:active,
+.overlay-btn.is-pressed {
+  border-image-source: url('../assets/btn9-down.png');
+  transform: translate(1px, 2px);
+  filter: drop-shadow(1px 1px 0 #000000);
+}
+
+/* Pause- & Steuerungs-Modal im 1987-NES-Rahmenstil */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -304,7 +305,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(5, 8, 18, 0.84);
+  background: rgba(5, 8, 18, 0.86);
   z-index: 30;
 }
 
@@ -313,22 +314,24 @@ body {
 }
 
 .modal-card {
-  width: min(560px, 94vw);
+  width: min(580px, 94vw);
   max-height: 92dvh;
   overflow-y: auto;
-  background: #101830;
-  border: 3px solid var(--gold);
-  border-radius: 14px;
+  background: #0d142a;
+  border: 4px solid #ffffff;
+  outline: 4px solid #000000;
+  border-radius: 0;
   padding: 18px 20px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 8px #d81e28, 10px 10px 0 4px #000000;
 }
 
 .modal-card h2 {
   margin: 0 0 12px;
   text-align: center;
   color: var(--gold);
-  font-size: 18px;
+  font-size: 17px;
   letter-spacing: 0.08em;
+  text-shadow: 2px 2px 0 #000000;
 }
 
 .controls-help {
@@ -338,24 +341,28 @@ body {
 }
 
 .help-block {
-  background: #0a1022;
-  border: 1px solid #2b3c66;
-  border-radius: 8px;
+  background: #080d1d;
+  border: 2px solid #485a88;
+  border-radius: 0;
   padding: 10px 12px;
 }
 
 .help-block h3 {
-  margin: 0 0 4px;
+  margin: 0 0 5px;
   font-size: 12px;
-  color: #80d4ff;
+  color: #70dcff;
   letter-spacing: 0.06em;
 }
 
 .help-block p {
   margin: 0;
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: #dce6f8;
+}
+
+.help-block strong {
+  color: var(--gold);
 }
 
 .modal-actions {
@@ -365,34 +372,15 @@ body {
   gap: 10px;
 }
 
-.overlay-btn {
-  appearance: none;
-  border: 2px solid #486098;
-  background: #1a284e;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  padding: 10px 16px;
-  border-radius: 10px;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.overlay-btn.primary {
-  background: linear-gradient(180deg, #e02832 0%, #9c141c 100%);
-  border-color: var(--gold);
-}
-
-.overlay-btn:active {
-  transform: scale(0.96);
-}
-
-/* Hochformat-Fallback (falls jemand das iPad vertikal hält) */
+/* Hochformat-Fallback (iPad vertikal: beide NES-Wings nebeneinander unter dem Ring) */
 @media (orientation: portrait) {
   .app-shell {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 1fr auto;
+  }
+  .app-shell.has-gamepad {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
   }
   .stage-wrap {
     grid-column: 1 / -1;
@@ -406,12 +394,11 @@ body {
     grid-column: 2;
     grid-row: 2;
   }
-  .arcade-btn {
-    min-height: 54px;
+  .wing-stage {
+    min-height: 264px;
   }
-  .btn-dodge,
-  .btn-head,
-  .btn-body {
-    min-height: 60px;
+  .nes-legend {
+    font-size: 9px;
+    padding: 4px;
   }
 }

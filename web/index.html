@@ -16,45 +16,42 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Linkes Touch-Bedienfeld im Letterbox-Bereich (Ausweichen, Ducken, Deckung) -->
-    <aside class="dock dock-left" aria-label="Bewegung und Verteidigung">
-      <div class="dock-header">
-        <div class="dock-top-bar">
-          <button id="btn-audio" class="mini-btn" type="button" aria-label="Ton umschalten">TON</button>
-          <span id="gamepad-badge" class="gp-badge" title="Bluetooth-Gamepad Status">PAD</span>
-        </div>
+    <!-- Mini-Eckleiste im NES-Pixelstil (sichtbar, sobald echtes Gamepad verbunden ist & die Controller-Hälften ausblenden) -->
+    <div id="gamepad-corner-bar" class="gamepad-corner-bar" aria-label="Ton, Gamepad-Status und Pause">
+      <div class="corner-group corner-left">
+        <canvas id="mini-ton-canvas" class="mini-pixel-btn" role="button" aria-label="Ton umschalten"></canvas>
+        <span id="gamepad-corner-badge" class="nes-badge is-connected" title="Bluetooth-Gamepad aktiv">PAD OK</span>
+        <button id="btn-audio-unlock-gp" class="audio-unlock-pill" type="button">TIPPEN FÜR TON</button>
+      </div>
+      <div class="corner-group corner-right">
+        <canvas id="mini-pause-canvas" class="mini-pixel-btn" role="button" aria-label="Pause und Steuerung"></canvas>
+      </div>
+    </div>
+
+    <!-- Linke NES-Controller-Hälfte (TON, D-Pad mit Sektorenzone, SELECT) — blendet bei echtem Gamepad aus -->
+    <aside class="dock dock-left" aria-label="NES Steuerkreuz, Ton und Select">
+      <div class="dock-status">
+        <span id="gamepad-badge" class="nes-badge" title="Bluetooth-Gamepad Status">TOUCH-NES</span>
         <button id="btn-audio-unlock" class="audio-unlock-pill" type="button">TIPPEN FÜR TON</button>
       </div>
 
-      <div class="pad-group pad-defense">
-        <button class="arcade-btn btn-guard" type="button" data-action="guard">
-          <span class="btn-icon">◆</span>
-          <span class="btn-label">DECKUNG</span>
-        </button>
+      <div class="wing-stage">
+        <canvas id="wing-left-canvas" class="wing-canvas" aria-label="NES Steuerkreuz, Ton und Select"></canvas>
+      </div>
 
-        <div class="dodge-row">
-          <button class="arcade-btn btn-dodge" type="button" data-action="dodgeLeft">
-            <span class="btn-icon">◄</span>
-            <span class="btn-label">LINKS</span>
-          </button>
-          <button class="arcade-btn btn-dodge" type="button" data-action="dodgeRight">
-            <span class="btn-icon">►</span>
-            <span class="btn-label">RECHTS</span>
-          </button>
-        </div>
-
-        <button class="arcade-btn btn-duck" type="button" data-action="duck">
-          <span class="btn-icon">▼</span>
-          <span class="btn-label">DUCKEN</span>
-        </button>
+      <div class="nes-legend" aria-label="Steuerungshilfe links">
+        <div><strong>◄/►</strong> AUSWEICHEN</div>
+        <div><strong>▼</strong> BLOCK • <strong>2×▼</strong> DUCK</div>
+        <div><strong>▲+B/A</strong> KOPF</div>
+        <div><strong>SELECT</strong> PAUSE/SCHUB</div>
       </div>
     </aside>
 
-    <!-- Mittlere Spielfläche: Gestochen scharfes 256x240 Pixel-Canvas (4x auf iPad Pro 13") -->
+    <!-- Mittlere Spielfläche: Gestochen scharfes 256x240 Pixel-Canvas (4x = 1024x960 auf iPad Pro 13") -->
     <main id="stage-wrap" class="stage-wrap">
       <canvas id="game-canvas" width="256" height="240" aria-label="Klassenkampf Boxring"></canvas>
 
-      <!-- Ergebnis-Schnellbuttons am unteren Rand des Result-Screens -->
+      <!-- Ergebnis-Schnellbuttons im NES-9-Slice-Stil am unteren Rand des Result-Screens -->
       <div id="result-actions" class="result-actions">
         <button id="btn-next-opp" class="overlay-btn primary" type="button">NÄCHSTER GEGNER</button>
         <button id="btn-rematch" class="overlay-btn primary" type="button">NOCHMAL BOXEN</button>
@@ -62,62 +59,41 @@
       </div>
     </main>
 
-    <!-- Rechtes Touch-Bedienfeld im Letterbox-Bereich (Schläge & Super-Schlag) -->
-    <aside class="dock dock-right" aria-label="Schläge und Super-Schlag">
-      <div class="dock-top-bar dock-top-right">
-        <button id="btn-pause" class="mini-btn" type="button" aria-label="Pause und Steuerung">❚❚</button>
+    <!-- Rechte NES-Controller-Hälfte (PAUSE, B/A, START) — blendet bei echtem Gamepad aus -->
+    <aside class="dock dock-right" aria-label="NES Tasten B, A, Start und Pause">
+      <div class="dock-status dock-status-right">
+        <span id="star-badge" class="nes-badge star-badge">★ 0</span>
       </div>
 
-      <div class="pad-group pad-offense">
-        <div class="punch-row">
-          <button class="arcade-btn btn-punch btn-head" type="button" data-action="headLeft">
-            <span class="btn-sub">L</span>
-            <span class="btn-label">KOPF</span>
-          </button>
-          <button class="arcade-btn btn-punch btn-head" type="button" data-action="headRight">
-            <span class="btn-sub">R</span>
-            <span class="btn-label">KOPF</span>
-          </button>
-        </div>
+      <div class="wing-stage">
+        <canvas id="wing-right-canvas" class="wing-canvas" aria-label="NES Tasten B, A, Start und Pause"></canvas>
+      </div>
 
-        <div class="punch-row">
-          <button class="arcade-btn btn-punch btn-body" type="button" data-action="bodyLeft">
-            <span class="btn-sub">L</span>
-            <span class="btn-label">KÖRPER</span>
-          </button>
-          <button class="arcade-btn btn-punch btn-body" type="button" data-action="bodyRight">
-            <span class="btn-sub">R</span>
-            <span class="btn-label">KÖRPER</span>
-          </button>
-        </div>
-
-        <button id="btn-super" class="arcade-btn btn-super" type="button" data-action="superPunch" data-stars="0">
-          <span class="btn-icon">★</span>
-          <span class="btn-label">SUPER-SCHLAG</span>
-        </button>
+      <div class="nes-legend" aria-label="Steuerungshilfe rechts">
+        <div id="legend-ba"><strong>B</strong> LINKS • <strong>A</strong> RECHTS</div>
+        <div><strong>▲+B/A</strong> KOPFSCHLAG</div>
+        <div><strong>START</strong> ★ SUPER</div>
+        <div><strong>START</strong> MENÜ/WEITER</div>
       </div>
     </aside>
   </div>
 
-  <!-- Pause & Steuerungs-Overlay -->
+  <!-- Pause & Steuerungs-Overlay im 1987-NES-Pixelstil -->
   <div id="pause-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <div class="modal-card">
-      <h2 id="pause-title">PAUSE &amp; STEUERUNG</h2>
+      <h2 id="pause-title">PAUSE &amp; NES-STEUERUNG</h2>
 
       <div class="controls-help">
         <div class="help-block">
-          <h3>IPAD / TOUCH</h3>
-          <p><strong>Links:</strong> Ausweichen ◄/►, Ducken ▼, Deckung halten.<br />
-             <strong>Rechts:</strong> Kopf L/R, Körper L/R, ★ Super-Schlag (bei Stern).</p>
-        </div>
-        <div class="help-block">
-          <h3>8BITDO / BLUETOOTH-GAMEPAD (NES-MAPPING)</h3>
-          <p><strong>D-Pad / Stick:</strong> ◄/► Ausweichen • ▼ Blocken • 2×▼ Ducken • ▲+A/B = Kopfschlag.<br />
-             <strong>Tasten:</strong> B = Linker Schlag • A = Rechter Schlag • Start = ★ Super-Schlag (im Menü: Start) • Select = Pause / Rundenpausen-Schub.</p>
+          <h3>NES-CONTROLLER (TOUCH &amp; 8BITDO — IDENTISCH!)</h3>
+          <p><strong>D-Pad ◄/►:</strong> Ausweichen (im Titel: Gegner wählen) • <strong>▼:</strong> Blocken • <strong>2×▼:</strong> Ducken.<br />
+             <strong>B / A:</strong> Linker / Rechter Körperschlag • <strong>▲ + B/A:</strong> Kopfschlag (Multitouch!).<br />
+             <strong>START:</strong> ★ Super-Schlag (bei Stern) / Weiter • <strong>SELECT:</strong> Pause / Runden-Schub.<br />
+             <em>Sobald ein echtes Bluetooth-Gamepad erkannt wird, blendet der Touch-Controller automatisch aus!</em></p>
         </div>
         <div class="help-block">
           <h3>TASTATUR (DESKTOP)</h3>
-          <p><strong>A/D</strong> oder <strong>◄/►</strong> Ausweichen • <strong>S/▼</strong> Ducken • <strong>Leertaste</strong> Deckung • <strong>J/K</strong> Körper L/R • <strong>U/I</strong> (oder ▲+J/K) Kopf L/R • <strong>Enter</strong> ★ Super • <strong>M</strong> Ton.</p>
+          <p><strong>A/D</strong> oder <strong>◄/►</strong> Ausweichen • <strong>S/▼</strong> Ducken • <strong>Leertaste</strong> Blocken • <strong>J/K</strong> Körper L/R • <strong>U/I</strong> (oder ▲+J/K) Kopf L/R • <strong>Enter</strong> ★ Super • <strong>P/Esc</strong> Pause • <strong>M</strong> Ton.</p>
         </div>
       </div>
 

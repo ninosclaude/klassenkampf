@@ -25,14 +25,30 @@ export class InputManager {
     this.onUserGesture = onUserGesture;
 
     this._keysDown = new Set();
-    this._touchPointers = new Map(); // pointerId -> action (Halte-Zustand)
+    this._touchPointers = new Map(); // pointerId -> action (Legacy/Test Halte-Zustand)
     this._touchJustPressed = new Set(); // Flanken-Queue für kurze Touch-Taps (< 1 Tick)
     this._keyJustPressed = new Set();   // Flanken-Queue für kurze Tasten-Taps (< 1 Tick)
     this._prevHeld = this._emptyMap();
 
+    // Virtueller NES-Controller (exaktes 8BitDo-Mapping, Multitouch & Daumen-Gleiten)
+    this._vpadHeld = {
+      up: false,
+      down: false,
+      left: false,
+      right: false,
+      b: false,
+      a: false,
+      start: false,
+      select: false,
+    };
+    this._vpadDownPressTs = -9999;
+    this._vpadDownReleaseTs = -9999;
+    this._vpadDuckLatch = 0;
+
     // Gamepad-Status
     this.gamepadConnected = false;
     this.gamepadName = '';
+    this._simulatedGamepad = false;
     this.swapAB = this._loadSwapAB();
     this._gpPrevDown = false;
     this._gpDownReleaseAge = 999;
@@ -98,6 +114,7 @@ export class InputManager {
       this._touchPointers.clear();
       this._touchJustPressed.clear();
       this._keyJustPressed.clear();
+      this.clearVirtualPad();
     });
   }
 
@@ -105,14 +122,101 @@ export class InputManager {
     window.addEventListener('gamepadconnected', (e) => {
       this.gamepadConnected = true;
       this.gamepadName = e.gamepad?.id || '8BitDo / Gamepad';
+      this.clearVirtualPad();
       this._notifyGamepadChange?.();
     });
     window.addEventListener('gamepaddisconnected', () => {
+      if (this._simulatedGamepad) return;
       const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
       this.gamepadConnected = pads.length > 0;
       this.gamepadName = pads[0]?.id || '';
       this._notifyGamepadChange?.();
     });
+  }
+
+  setSimulatedGamepad(connected, name = '8BitDo NES30 (Simuliert)') {
+    this._simulatedGamepad = Boolean(connected);
+    this.gamepadConnected = this._simulatedGamepad;
+    this.gamepadName = this._simulatedGamepad ? name : '';
+    if (this._simulatedGamepad) this.clearVirtualPad();
+    this._notifyGamepadChange?.();
+  }
+
+  clearVirtualPad() {
+    for (const k of Object.keys(this._vpadHeld)) {
+      this._vpadHeld[k] = false;
+    }
+    this._vpadDuckLatch = 0;
+  }
+
+  getVirtualPadState() {
+    return { ...this._vpadHeld };
+  }
+
+  // Setzt eine virtuelle NES-Taste ('up'|'down'|'left'|'right'|'b'|'a'|'start'|'select')
+  // und füllt bei pos. Flanke sofort die Sub-Tick Edge-Queue (kein Tap-Verlust < 16,7ms!).
+  setVirtualPadButton(btn, pressed) {
+    if (!(btn in this._vpadHeld)) return;
+    const prev = this._vpadHeld[btn];
+    const next = Boolean(pressed);
+    this._vpadHeld[btn] = next;
+
+    if (next && !prev) {
+      this.onUserGesture?.();
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (btn === 'left') {
+        this._touchJustPressed.add('dodgeLeft');
+      } else if (btn === 'right') {
+        this._touchJustPressed.add('dodgeRight');
+      } else if (btn === 'down') {
+        const sinceRelease = now - this._vpadDownReleaseTs;
+        const prevTapDur = this._vpadDownReleaseTs - this._vpadDownPressTs;
+        if (sinceRelease >= 0 && sinceRelease <= 320 && prevTapDur >= 0 && prevTapDur <= 350) {
+          this._vpadDuckLatch = 5;
+          this._touchJustPressed.add('duck');
+          this._vpadDownPressTs = -9999;
+          this._vpadDownReleaseTs = -9999;
+        } else {
+          this._vpadDownPressTs = now;
+          this._touchJustPressed.add('guard');
+        }
+      } else if (btn === 'b') {
+        const isLeft = !this.swapAB;
+        const act = this._vpadHeld.up
+          ? (isLeft ? 'headLeft' : 'headRight')
+          : (isLeft ? 'bodyLeft' : 'bodyRight');
+        this._touchJustPressed.add(act);
+        this._touchJustPressed.add('confirm');
+      } else if (btn === 'a') {
+        const isLeft = this.swapAB;
+        const act = this._vpadHeld.up
+          ? (isLeft ? 'headLeft' : 'headRight')
+          : (isLeft ? 'bodyLeft' : 'bodyRight');
+        this._touchJustPressed.add(act);
+        this._touchJustPressed.add('confirm');
+      } else if (btn === 'start') {
+        this._touchJustPressed.add('superPunch');
+        this._touchJustPressed.add('confirm');
+      } else if (btn === 'select') {
+        this._touchJustPressed.add('select');
+        this._touchJustPressed.add('pause');
+      }
+    } else if (!next && prev && btn === 'down') {
+      this._vpadDownReleaseTs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    }
+  }
+
+  // Komfort-Helper fürs Daumen-Gleiten auf dem D-Pad: setzt genau eine Richtung (oder null)
+  setVirtualDpadDirection(dir) {
+    const dirs = ['up', 'down', 'left', 'right'];
+    for (const d of dirs) {
+      if (d !== dir && this._vpadHeld[d]) {
+        this.setVirtualPadButton(d, false);
+      }
+    }
+    if (dir && dirs.includes(dir) && !this._vpadHeld[dir]) {
+      this.setVirtualPadButton(dir, true);
+    }
   }
 
   onGamepadChange(cb) {
@@ -200,7 +304,7 @@ export class InputManager {
     }
 
     if (!pad) {
-      if (this.gamepadConnected) {
+      if (this.gamepadConnected && !this._simulatedGamepad) {
         this.gamepadConnected = false;
         this.gamepadName = '';
         this._notifyGamepadChange?.();
@@ -215,6 +319,7 @@ export class InputManager {
     if (!this.gamepadConnected) {
       this.gamepadConnected = true;
       this.gamepadName = pad.id || '8BitDo / Gamepad';
+      this.clearVirtualPad();
       this._notifyGamepadChange?.();
     }
 
@@ -336,6 +441,36 @@ export class InputManager {
     for (const action of this._touchPointers.values()) {
       if (action in state) state[action] = true;
     }
+
+    // Virtueller NES-Controller (identisches 8BitDo-Mapping)
+    const v = this._vpadHeld;
+    if (v.left) state.dodgeLeft = true;
+    if (v.right) state.dodgeRight = true;
+    if (this._vpadDuckLatch > 0) {
+      this._vpadDuckLatch--;
+      state.duck = true;
+    } else if (v.down) {
+      state.guard = true;
+    }
+    if (v.b) {
+      const isLeft = !this.swapAB;
+      state[v.up ? (isLeft ? 'headLeft' : 'headRight') : (isLeft ? 'bodyLeft' : 'bodyRight')] = true;
+      state.confirm = true;
+    }
+    if (v.a) {
+      const isLeft = this.swapAB;
+      state[v.up ? (isLeft ? 'headLeft' : 'headRight') : (isLeft ? 'bodyLeft' : 'bodyRight')] = true;
+      state.confirm = true;
+    }
+    if (v.start) {
+      state.superPunch = true;
+      state.confirm = true;
+    }
+    if (v.select) {
+      state.select = true;
+      state.pause = true;
+    }
+
     return state;
   }
 
