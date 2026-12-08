@@ -13,7 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image  # noqa: E402
-import marx, miethai, scene, opponents, boxer, logo, leberkaes  # noqa: E402
+import marx, miethai, scene, opponents, boxer, logo, leberkaes, wave6  # noqa: E402
 from px import anchored_frame, reanchor_floor, pack, FONT, FONT_CHARS, Layer  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'web', 'assets'))
@@ -51,6 +51,9 @@ def main():
     for key, (look, pkey, _) in opponents.ALL.items():
         F = opponents.frames(key); reanchor_floor(F['kd_down'])
         print(key, write_sheet(key, F, 'Anchor (128,200). Same frame IDs and tell rules as miet-hai.'))
+    for key in wave6.ALL:
+        F = wave6.frames(key); reanchor_floor(F['kd_down'])
+        print(key, write_sheet(key, F, 'Anchor (128,200). Tells: see tools/art/wave6.py docstring.'))
     F = leberkaes.frames(); reanchor_floor(F['kd_down'])
     print(leberkaes.KEY, write_sheet(leberkaes.KEY, F,
           'Anchor (128,200). Tells: jab=crown flashes gold; hook=moustache flicks up, alternate '
@@ -64,6 +67,8 @@ def main():
              'trainer': scene.portrait_trainer()}
     for key, (look, pkey, (bg, stripe)) in opponents.ALL.items():
         ports[pkey] = boxer.portrait(look, bg, stripe)
+    for key, (look, pkey, pbg, pS, pdy) in wave6.ALL.items():
+        ports[pkey] = boxer.portrait(look, *pbg, S=pS, dy=pdy)
     ports[leberkaes.PKEY] = boxer.portrait(leberkaes.LOOK, *leberkaes.PBG, S=1.0, dy=5)
     sheet = Image.new('RGBA', (48 * len(ports), 48), (0, 0, 0, 0))
     pj = {'image': 'portraits.png', 'frames': {}}

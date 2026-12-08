@@ -37,8 +37,20 @@
    "w": 48,
    "h": 48
   },
-  "koenig_leberkaes": {
+  "kryptobro": {
    "x": 288,
+   "y": 0,
+   "w": 48,
+   "h": 48
+  },
+  "tech_millionaer": {
+   "x": 336,
+   "y": 0,
+   "w": 48,
+   "h": 48
+  },
+  "koenig_leberkaes": {
+   "x": 384,
    "y": 0,
    "w": 48,
    "h": 48

@@ -146,6 +146,13 @@ def tm_head_top(l, hc, face):       # slick top with a small knot
     l.ell(x, y - 7, 9.5, 5.5, 'O')
     l.ell(x + 1, y - 14, 3.5, 3, 'O'); l.px(x, y - 15, 'o')
     l.line(x - 6, y - 10, x + 5, y - 11, 'o')
+    # Christmas: red-white bow around the knot
+    bx, by = x + 1, y - 12
+    l.poly([(bx, by), (bx - 7, by - 4), (bx - 7, by + 3)], 'R')
+    l.poly([(bx, by), (bx + 7, by - 4), (bx + 7, by + 3)], 'R')
+    l.line(bx - 6, by - 2, bx - 6, by + 1, 'W'); l.line(bx + 6, by - 2, bx + 6, by + 1, 'W')
+    l.line(bx - 1, by + 1, bx - 3, by + 5, 'r'); l.line(bx + 1, by + 1, bx + 3, by + 5, 'r')
+    l.ell(bx, by, 1.6, 1.6, 'W')
 
 
 def tm_head(l, hc, face, glasses_dy):
@@ -199,13 +206,13 @@ TECH = Look(trunks=tm_trunks, torso=tm_torso, chest=tm_chest, chest_outline=True
             head_top=tm_head_top, head=tm_head, glove=('W', 'L'), shoe='W', sock='L',
             shoulder=20,
             flash={'S': 'W', 's': 'L', 'C': 'W', 'L': 'W', 'D': 'L', 'O': 'L', 'o': 'W',
-                   'F': 'C', 'n': 'B', 'H': 'D', 'G': 'W'})
+                   'F': 'C', 'n': 'B', 'H': 'D', 'G': 'W', 'R': 'W', 'r': 'L'})
 
 
 # key, look, portrait key, portrait (bg, stripe), portrait S, portrait dy
 ALL = {
     'kryptobro': (KRYPTO, 'kryptobro', ('C', 'B'), 1.1, 6),
-    'tech-millionaer': (TECH, 'tech_millionaer', ('R', 'r'), 1.25, 2),
+    'tech-millionaer': (TECH, 'tech_millionaer', ('n', 'N'), 1.1, 7),
 }
 
 
