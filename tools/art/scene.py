@@ -5,8 +5,7 @@ from px import Layer, part, IDX
 W, H = 256, 240
 HUD_H = 40
 LIGHTS = 'RYGC'
-BAND_Y = (40, 51)      # place-name band 'UNTERSCHLEISSHEIM' (fight screen)
-LOGO_Y = 52            # top of the two mini logos on the rope
+LOGO_Y = 40            # top of the two ring logos (right under the HUD)
 
 
 def screen():
@@ -79,27 +78,6 @@ def ring():
         candy_hline(l, 18, 237, y)
         candy_diag(l, 15, y, -2, y + 46 + i * 10)
         candy_diag(l, 240, y, 257, y + 46 + i * 10)
-    # ---- hosts' logo: two banners hung on the top rope, left + right, clear of the opponent's head
-    import logo as _logo
-    plate = _logo.logo_small()
-    pw = plate.a.shape[1]
-    for px0 in (22, W - 22 - pw):
-        l.paste(plate, dx=px0 + plate.ax, dy=LOGO_Y + plate.ay)
-    # ---- place-name band right under the HUD (y40..51), logo purple, name twice: left + right.
-    # Highest opponent pixel over all frames is y44 at x120..152, so both names stay clear;
-    # the quote strip / callouts must keep out of this band (agreed with dev.build).
-    by0, by1 = BAND_Y
-    l.rect(0, by0, W - 1, by1, 'V')
-    l.line(0, by0, W - 1, by0, 'K'); l.line(0, by1, W - 1, by1, 'K')
-    l.line(0, by0 + 1, W - 1, by0 + 1, 'P')            # top highlight
-    name = 'UNTERSCHLEISSHEIM'
-    tw = len(name) * 6 - 1
-    for cx in (59, W - 59):
-        x0 = cx - tw // 2
-        l.text(name, x0 + 1, by0 + 3, 'p')               # drop shadow
-        l.text(name, x0, by0 + 2, 'W')
-    for x in (4, 117, 138, W - 5):                        # small red studs between/after the names
-        l.rect(x - 1, by0 + 4, x, by0 + 7, 'X')
     # posts (candy cane) with snow cap
     for px0 in (12, 238):
         for y in range(58, 104):
@@ -110,6 +88,14 @@ def ring():
         l.rect(px0 - 1, 55, px0 + 6, 57, 'W'); l.rect(px0, 54, px0 + 5, 54, 'W')
         l.rect(px0 - 2, 55, px0 - 2, 57, 'K'); l.rect(px0 + 7, 55, px0 + 7, 57, 'K')
         l.rect(px0 - 1, 53, px0 + 6, 53, 'K')
+    # ---- hosts' logo, built like the launch screen ('Unterschleißheim' inside the purple box),
+    # twice, hung in front of the posts and pushed to the screen edges so the lettering stays
+    # clear of every opponent frame (wave 7b; the old place-name band is gone)
+    import logo as _logo
+    plate = _logo.logo_ring()
+    pw = plate.a.shape[1]
+    for px0 in (0, W - pw):
+        l.paste(plate, dx=px0 + plate.ax, dy=LOGO_Y + plate.ay)
     return l
 
 

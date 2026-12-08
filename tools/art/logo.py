@@ -178,3 +178,10 @@ def logo_small():
     return _logo(W=70, H=24, bar_left_bottom=20, bar_thick=16, rise=7, red_right=60,
                  purple_x=14, purple_top=10, cap=8, sub_glyphs=SMALL5,
                  sub_right_pad=3, sub_bottom_pad=1, arrow_len=5, sub_text=False)
+
+
+def logo_ring():
+    """Ring banner (wave 7b): like the launch-screen logo, 'Unterschleißheim' inside the purple box."""
+    return _logo(W=86, H=32, bar_left_bottom=22, bar_thick=18, rise=8, red_right=76,
+                 purple_x=16, purple_top=12, cap=10, sub_glyphs=SMALL7,
+                 sub_right_pad=3, sub_bottom_pad=1, arrow_len=5)

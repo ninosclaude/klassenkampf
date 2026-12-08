@@ -30,8 +30,7 @@ Rule: characters have the **saturated** colours, the background the **muted** on
 ## 3. Screen layout (256×240)
 ```
 y   0..39   HUD band (hud.png), no scene
-y  40..51   place-name band (logo purple): UNTERSCHLEISSHEIM twice, left x 9..109 + right x 147..247. Keep free of quotes/callouts/particles (quote strip lives at y 227..238). Opponents may overlap only the middle (highest pixel y44, x120..152).
-y  52..77   two mini logos of the hosts (`logo-small.png`, no lettering) hung on the top rope at x 22 and x 162 (72×26 each), clear of the opponent's head
+y  40..73   two ring logos (`logo.logo_ring()`, 88×34), built like the launch screen: red 'Die Linke' bar + purple box with 'Unterschleißheim' (SMALL7). Hung in front of the corner posts at x 0 and x 168 so the lettering stays clear of every opponent frame. Keep y40..73 at the sides free of quotes/callouts (quote strip lives at y 227..238).
 y  52..57   string of lights (4 colours, alternating)
 y  52..92   crowd: 3 rows, muted, some Santa hats, no detail
 y  64/74/84 ropes, candy-cane red/white, posts with snow cap at x 12 / 238
