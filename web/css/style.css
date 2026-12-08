@@ -136,6 +136,7 @@ body {
 
 .dock-status {
   width: 100%;
+  min-height: 58px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
