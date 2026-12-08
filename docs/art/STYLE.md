@@ -30,7 +30,7 @@ Rule: characters have the **saturated** colours, the background the **muted** on
 ## 3. Screen layout (256×240)
 ```
 y   0..39   HUD band (hud.png), no scene
-y  40..50   banner "DIE LINKE · BO UNTERSCHLEISSHEIM" (red, white pixel font), directly under the HUD so the opponent's head never covers it
+y  41..66   two mini logos of the hosts (`logo-small.png`, no lettering) hung on the top rope at x 22 and x 162 (72×26 each), clear of the opponent's head
 y  52..57   string of lights (4 colours, alternating)
 y  52..92   crowd: 3 rows, muted, some Santa hats, no detail
 y  64/74/84 ropes, candy-cane red/white, posts with snow cap at x 12 / 238
@@ -62,14 +62,17 @@ y 100..239  floor: flat blue, NO pattern
   - Uppercut: crouches, glove low, **whole body flashes pale** (alternate `uppercut_telegraph_1/2`)
 - Suggested alternation: 100 ms per tell frame, plus a matching tell sound effect.
 
-**Opponents #2–4** (same rig `tools/art/boxer.py`, same frame IDs and tell rules as the Miet-Hai):
-| ID | Silhouette | Glint tell (jab/hook) | Flash tell (uppercut) |
-|---|---|---|---|
-| `baron-monopol` | white baroque wig with holly, pear belly, blue order sash, ermine waistband, purple velvet gloves, **clean-shaven, no top hat/monocle/tailcoat** | eyes wide + gold gleam | body pale, sash turns light blue |
-| `bonus-bot` | grey box head, LED visor, antenna bulb, collar + red tie on a metal chest, green gloves | visor shows **€ €**, bulb gold | metal turns white, gloves gold |
-| `blech-baron` | bucket helmet with eye slit, red/white plume, curled brown circus moustache, breastplate + pauldrons, metal gloves | **eye slit glows gold** | metal + skin white |
+**Opponents #2–5** (same rig `tools/art/boxer.py`, same 25 frame IDs, anchor (128,200); human caricatures only, all fictional). Order: Miet-Hai, Kryptobro, Baron Monopol, Tech-Millionär, König Leberkäs.
+| ID (source) | Silhouette | Jab tell | Hook tell (alternate `_1/_2`) | Uppercut tell |
+|---|---|---|---|---|
+| `kryptobro` (`wave6.py`) | neon-green tracksuit with **single** white stripes, sunglasses, skewed Santa hat, chain with a **fantasy coin** (diamond, no real currency sign), pink gloves, white sneakers | shades slide up + glint | **laser eyes** (red beams) | body white |
+| `baron-monopol` (`opponents.py`) | white baroque wig with holly, pear belly, blue order sash, ermine waistband, purple velvet gloves, **clean-shaven, no top hat/monocle/tailcoat** | eyes wide + gold gleam | arm back + gleam | body pale, sash light blue |
+| `tech-millionaer` (`wave6.py`) | grey fleece vest, light-blue shirt, undercut + top knot with a **red-white bow**, chunky generic **VR headset** (= armoredHead), headset mic, white gloves | **green LED burst** left of the headset | **cyan glow rays** from the VR headset | body white |
+| `koenig-leberkaes` (`leberkaes.py`) | Festzelt landlord: bald, green Trachtenhut + Gamsbart + tiny crown, ginger Zwirbelbart, **no glasses**, white-blue checked shirt (fabric only), suspenders with Brezn, Lederhose, blue gloves | **crown flashes gold** | **moustache flicks up** | body chalk-white |
 
-Portraits: `portraits.json` → `marx, miet_hai, trainer, baron_monopol, bonus_bot, blech_baron`.
+Rule: within one opponent the three tells must be different in kind (colour/place), never two "glints" (see the Miet-Hai jab/hook lesson). Tells must sit **outside the guarding glove** (above/beside the head) or they are invisible in hook_telegraph.
+
+Portraits: `portraits.json` → `marx, miet_hai, trainer, baron_monopol, kryptobro, tech_millionaer, koenig_leberkaes`.
 
 ## 6. HUD (own layout, not the NES pixel layout)
 Three panels (white frame on black): **left** heart + star stacked, **centre** mini heads + 2 bars (Marx red, opponent gold) + points line, **right** timer + round. No text in the image; dev.build renders numbers and labels with `font5x7.png` into the slots from `hud.json`.
