@@ -695,7 +695,7 @@ export class BoxingEngine {
     const impactX = 128 + (p.punchSide === 'left' ? -14 : 14);
     const impactY = p.punchTarget === 'head' ? 102 : 140;
 
-    // 1. SUPER-SCHLAG: durchbricht jede Deckung & Blech-Barons Rüstung!
+    // 1. SUPER-SCHLAG: durchbricht jede Deckung & Tech-Millionärs VR-Brille (armoredHead)!
     if (isSuper) {
       const dmg = 30;
       o.hp = Math.max(0, o.hp - dmg);

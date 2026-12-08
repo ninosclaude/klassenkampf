@@ -1,5 +1,5 @@
 // Datengetriebenes Gegner-Roster für alle 5 fiktiven menschlichen Kapitalisten-Karikaturen
-// Welle 6 Balancing (Kryptobro + Tech-Millionär ersetzen Bonus-Bot + Blech-Baron):
+// Welle 6 Balancing (5 menschliche Gegner inkl. Kryptobro + Tech-Millionär):
 // - Jede Figur hat ihre eigene Signatur (Miet-Hai: Basics/Spott, Kryptobro: Pump-&-Dump-Kombos,
 //   Baron Monopol: Duck-only Erbschaftswelle, Tech-Millionär: VR-Brillen-Kopfpanzer + harter Kombo-Boss,
 //   König Leberkäs: Brezn-Schwinger (Duck-only) + schneller Festzelt-Jab + Maßkrug-Hammer).
