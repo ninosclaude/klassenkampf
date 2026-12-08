@@ -1,0 +1,16 @@
+# Local harness / agent configuration (never commit)
+.claude/
+.mcp.json
+.openrig/
+CLAUDE.local.md
+
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.key
+
+# Dependencies, logs, OS noise
+node_modules/
+*.log
+.DS_Store
