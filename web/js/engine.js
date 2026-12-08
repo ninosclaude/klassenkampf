@@ -17,6 +17,13 @@ export const MAX_STARS = 3;
 export const ROUND_SECONDS = 180;
 export const CLOCK_TICKS_PER_SEC = 10; // NES-Tempo (~30s reine Kampfzeit/Runde -> typischer Sieg in Runde 2, max ~2,5 Min!)
 export const FINISH_HOLD_TICKS = 90; // 1,5 s sichtbar für 10 / K.O.! / T.K.O.! / ZEIT UM!
+export const INTRO_TOTAL_TICKS = 300; // 5,0 s Intro-Anzeige (bequem lesbar)
+export const INTRO_SKIP_LOCK_TICKS = 90; // 1,5 s Schutz vor versehentlichem Wegdrücken
+
+export function calcQuoteFrames(text) {
+  const len = String(text || '').length;
+  return Math.max(180, Math.min(330, 150 + 5 * len));
+}
 
 export const PHASE = {
   TITLE: 'TITLE',
@@ -141,6 +148,7 @@ export class BoxingEngine {
     this.roundOppKDs = 0;
     this.callout = null;
     this.quoteBanner = null;
+    this._queuedQuote = null;
     this.idleBanterTimer = 160;
     this.currentIntroQuote = pickFromBag(`${oppText.id}.intro`, oppText.introQuotes);
     this.result = null;
@@ -220,7 +228,7 @@ export class BoxingEngine {
     this.resetMatchState(targetId);
     this.setPaused(false);
     this.phase = PHASE.INTRO;
-    this.phaseTimer = 210;
+    this.phaseTimer = INTRO_TOTAL_TICKS;
     this.audio?.playMenuSelect();
   }
 
@@ -295,7 +303,20 @@ export class BoxingEngine {
     }
     if (this.quoteBanner) {
       this.quoteBanner.timer--;
-      if (this.quoteBanner.timer <= 0) this.quoteBanner = null;
+      if (this.quoteBanner.timer <= 0) {
+        if (this._queuedQuote) {
+          const next = this._queuedQuote;
+          this._queuedQuote = null;
+          this.quoteBanner = {
+            text: next.text,
+            timer: next.frames,
+            maxTimer: next.frames,
+            priority: next.priority,
+          };
+        } else {
+          this.quoteBanner = null;
+        }
+      }
     }
     if (this.shakeFrames > 0) this.shakeFrames--;
     if (this.flashFrames > 0) this.flashFrames--;
@@ -386,8 +407,30 @@ export class BoxingEngine {
     this.callout = { text, color, timer: frames, maxTimer: frames };
   }
 
-  _setQuote(text, frames = 110) {
-    this.quoteBanner = { text, timer: frames };
+  _setQuote(text, options = {}) {
+    if (!text) return;
+    const priority = typeof options === 'string' ? options : (options.priority || 'normal');
+    const frames = calcQuoteFrames(text);
+
+    // Wichtige Ereignisse (Knockdown, Aufstehen, Rundenende) dürfen sofort ersetzen
+    if (priority === 'high' || !this.quoteBanner) {
+      this.quoteBanner = { text, timer: frames, maxTimer: frames, priority };
+      if (priority === 'high') this._queuedQuote = null;
+      return;
+    }
+
+    // Laufenden Spruch erst nach mind. 2/3 seiner Lesezeit ersetzen — sonst max. 1 Warteslot
+    const elapsed = this.quoteBanner.maxTimer - this.quoteBanner.timer;
+    const twoThirdsElapsed = elapsed >= (this.quoteBanner.maxTimer * 2) / 3;
+    if (twoThirdsElapsed && !(priority === 'low' && this.quoteBanner.priority === 'high')) {
+      this.quoteBanner = { text, timer: frames, maxTimer: frames, priority };
+      this._queuedQuote = null;
+      return;
+    }
+
+    if (priority === 'normal' && !this._queuedQuote) {
+      this._queuedQuote = { text, frames, priority };
+    }
   }
 
   _triggerShake(frames, intensity = 3) {
@@ -429,7 +472,8 @@ export class BoxingEngine {
   _tickIntro(input) {
     this.phaseTimer--;
     this.audio?.setMusic('none');
-    if (this.phaseTimer <= 0 || (this.phaseTimer < 185 && input.anyConfirm)) {
+    const canSkip = this.phaseTimer <= INTRO_TOTAL_TICKS - INTRO_SKIP_LOCK_TICKS;
+    if (this.phaseTimer <= 0 || (canSkip && input.anyConfirm)) {
       this._beginRound(this.round);
     }
   }
@@ -458,6 +502,8 @@ export class BoxingEngine {
 
     this.phase = PHASE.ROUND_INTRO;
     this.phaseTimer = 95;
+    this.quoteBanner = null;
+    this._queuedQuote = null;
     this._setCallout(TEXTS.calls.round(roundNum), '#ffe040', 55);
     this.audio?.playBell(1);
     this.audio?.setMusic('none');
@@ -712,7 +758,7 @@ export class BoxingEngine {
       this._triggerFlash('#ffe040', 5);
       this._spawnSparks(128, 102, 14, '#ffe040', true);
       this.audio?.playHitSuper();
-      this._setQuote(pickFromBag('marx.super', TEXTS.marxQuips.superPunch), 95);
+      this._setQuote(pickFromBag('marx.super', TEXTS.marxQuips.superPunch), { priority: 'normal' });
 
       if (o.hp <= 0) {
         this._startKnockdown('opp');
@@ -826,7 +872,7 @@ export class BoxingEngine {
       this._triggerShake(7, 3);
       this._spawnSparks(x, y, 10, '#ffe040', true);
       this.audio?.playStarGet();
-      this._setQuote(pickFromBag('marx.counter', TEXTS.marxQuips.counter), 85);
+      this._setQuote(pickFromBag('marx.counter', TEXTS.marxQuips.counter), { priority: 'normal' });
     } else if (isCounter) {
       this._setCallout(TEXTS.calls.counter, '#50ff70', 40);
       this.hitstop = 5;
@@ -915,7 +961,7 @@ export class BoxingEngine {
         this.idleBanterTimer--;
         if (this.idleBanterTimer <= 0 && o.aiCooldown > 14) {
           const oppText = this.getCurrentOpponentText();
-          this._setQuote(pickFromBag(`${oppText.id}.taunt`, oppText.tauntQuotes), 100);
+          this._setQuote(pickFromBag(`${oppText.id}.taunt`, oppText.tauntQuotes), { priority: 'low' });
           this.idleBanterTimer = 210 + Math.floor(Math.random() * 110);
         }
       }
@@ -1012,7 +1058,7 @@ export class BoxingEngine {
     if (Math.random() < cfg.ai.tauntChance && !this.quoteBanner) {
       o.state = OPP_STATE.TAUNT;
       o.stateTimer = 46;
-      this._setQuote(pickFromBag(`${oppText.id}.taunt`, oppText.tauntQuotes), 95);
+      this._setQuote(pickFromBag(`${oppText.id}.taunt`, oppText.tauntQuotes), { priority: 'low' });
       this.audio?.playTaunt();
       return;
     }
@@ -1040,8 +1086,7 @@ export class BoxingEngine {
     const speedBonus = (this.round - 1) * cfg.ai.speedPerRound;
     o.currentAttack = atk;
     o.comboQueue = [...followUpSeq];
-    // Sofort alle Sprüche ausblenden, sobald ein Telegraph startet -> 100% freie Lesbarkeit!
-    this.quoteBanner = null;
+    // Spruchbalken sitzt unten (y=227..238) weit weg von allen Tells -> darf während Telegraph lesbar bleiben!
     o.state = OPP_STATE.TELEGRAPH;
     // Garantiert mindestens flashAt + 4 Frames damit Blitz & Ton immer rechtzeitig zünden!
     o.stateTimer = Math.max(atk.flashAt + 4, atk.telegraphBase - speedBonus);
@@ -1156,7 +1201,7 @@ export class BoxingEngine {
         done: false,
       };
       this._setCallout(isTko ? TEXTS.calls.tko : TEXTS.calls.knockdown, '#ffe040', 80);
-      this._setQuote(pickFromBag('marx.kdOpp', TEXTS.marxQuips.knockdownOpp), 115);
+      this._setQuote(pickFromBag('marx.kdOpp', TEXTS.marxQuips.knockdownOpp), { priority: 'high' });
     } else {
       this.roundPlayerKDs++;
       this.totalPlayerKDs++;
@@ -1176,7 +1221,7 @@ export class BoxingEngine {
         done: false,
       };
       this._setCallout(isTko ? TEXTS.calls.tko : TEXTS.calls.knockdown, '#ff4040', 80);
-      this._setQuote(pickFromBag('marx.playerKd', TEXTS.marxQuips.playerKd), 115);
+      this._setQuote(pickFromBag('marx.playerKd', TEXTS.marxQuips.playerKd), { priority: 'high' });
     }
   }
 
@@ -1271,7 +1316,7 @@ export class BoxingEngine {
         this.opp.hp = Math.round(this.opp.maxHp * (cfg.ai.riseHpRatios[idx] || 0.35));
         this.opp.state = OPP_STATE.KD_RISE;
         this.opp.stateTimer = 42;
-        this._setQuote(pickFromBag(`${oppText.id}.rise`, oppText.riseQuotes), 95);
+        this._setQuote(pickFromBag(`${oppText.id}.rise`, oppText.riseQuotes), { priority: 'high' });
         this._setCallout(TEXTS.calls.up, '#ffe040', 35);
         return;
       }

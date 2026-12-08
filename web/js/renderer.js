@@ -301,7 +301,7 @@ export class RetroRenderer {
     drawPixelText(ctx, `${oppText.name} SAGT:`, 22, 164, C.gold);
     drawWrappedPixelText(ctx, `"${engine.currentIntroQuote || oppText.introQuotes[0]}"`, 22, 176, 212, C.white, { lineHeight: 9 });
 
-    if (Math.floor(engine.tickCount / 22) % 2 === 0) {
+    if (engine.phaseTimer <= 210 && Math.floor(engine.tickCount / 22) % 2 === 0) {
       drawPixelText(ctx, TEXTS.title.prompt, 128, 214, '#70ff90', { align: 'center' });
     }
   }
@@ -411,12 +411,8 @@ export class RetroRenderer {
     // 5. Treffer-Funken / Sterne
     this._drawParticles(ctx, engine);
 
-    // 6. Spruch-Banner NUR in ruhigen Momenten (NIE bei Telegraph/Strike) am unteren Rand y=227..238
-    // -> hält HUD (y=0..38), UNTERSCHLEISSHEIM-Banner (y=40..51), Die-Linke-Logos (y=52..77) & Gegner-Tells frei!
-    const canShowQuote =
-      engine.quoteBanner &&
-      engine.opp.state !== OPP_STATE.TELEGRAPH &&
-      engine.opp.state !== OPP_STATE.STRIKE;
+    // 6. Spruch-Banner am unteren Rand y=227..238 (hält HUD, Ring-Logos, Gegner-Tells, Callouts & 10-Count 100% frei!)
+    const canShowQuote = Boolean(engine.quoteBanner);
     if (canShowQuote) {
       const isMarx = engine.quoteBanner.text.startsWith('MARX:');
       outlinedRect(ctx, 6, 227, 244, 11, isMarx ? '#281018' : '#0c1430', isMarx ? '#ff6068' : C.gold);
