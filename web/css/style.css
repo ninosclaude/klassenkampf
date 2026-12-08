@@ -204,20 +204,26 @@ body {
 
 .nes-legend {
   width: 100%;
-  padding: 6px 5px;
-  background: #0c1226;
-  border: 2px solid #3c4d78;
-  box-shadow: 2px 2px 0 #000000;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 4px;
+  background: #0d1630;
+  border: 2px solid #88a4dc;
+  box-shadow: 3px 3px 0 #000000;
   border-radius: 0;
-  font-size: 10px;
-  line-height: 1.45;
-  letter-spacing: 0.02em;
-  color: #c8d6f0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: #f4f8ff;
   text-align: center;
 }
 
 .nes-legend strong {
-  color: var(--gold);
+  color: #ffe040;
   font-weight: 800;
 }
 
@@ -399,7 +405,8 @@ body {
     min-height: 264px;
   }
   .nes-legend {
-    font-size: 9px;
-    padding: 4px;
+    min-height: auto;
+    font-size: 11px;
+    padding: 6px 4px;
   }
 }
