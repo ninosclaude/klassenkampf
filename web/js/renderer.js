@@ -557,7 +557,7 @@ export class RetroRenderer {
       const pFill = Math.ceil((engine.player.hp / MAX_HP) * bp.w);
       rect(ctx, bp.x, bp.y, pFill, bp.h, engine.player.hp > 24 ? bp.color : '#ff5050');
 
-      // Gegner-Mini-Icon im HUD-Slot aktualisieren (für Gegner 2-4!)
+      // Gegner-Mini-Icon im HUD-Slot aktualisieren (für Gegner 2-5!)
       if (s.oppIcon && engine.opp.portraitKey !== 'miet_hai') {
         const pSheet = this.assets.sheets.portraits;
         const pFrame = pSheet?.frames?.[engine.opp.portraitKey];

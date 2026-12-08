@@ -262,7 +262,7 @@ async function boot() {
     new Promise((r) => setTimeout(r, 400)),
   ]);
 
-  // Optionaler QA-/Vorschau-Shortcut (?preview=fight|intro|corner|win&opp=miet-hai|bonus-bot|baron-monopol|blech-baron)
+  // Optionaler QA-/Vorschau-Shortcut (?preview=fight|intro|corner|win&opp=miet-hai|kryptobro|baron-monopol|tech-millionaer|koenig-leberkaes)
   const params = new URLSearchParams(window.location.search);
   const previewMode = params.get('preview');
   const previewOpp = params.get('opp');

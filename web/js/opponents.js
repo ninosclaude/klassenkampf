@@ -1,12 +1,12 @@
-// Datengetriebenes Gegner-Roster für alle 5 fiktiven Kapitalisten-Karikaturen
-// Welle 5 Balancing (inkl. König Leberkäs als Endboss):
-// - Jede Figur hat ihre eigene Signatur (Miet-Hai: Basics/Spott, Bonus-Bot: Rechen-Kombos,
-//   Baron Monopol: Duck-only Erbschaftswelle, Blech-Baron: Panzerhelm + harter Kombo-Boss,
+// Datengetriebenes Gegner-Roster für alle 5 fiktiven menschlichen Kapitalisten-Karikaturen
+// Welle 6 Balancing (Kryptobro + Tech-Millionär ersetzen Bonus-Bot + Blech-Baron):
+// - Jede Figur hat ihre eigene Signatur (Miet-Hai: Basics/Spott, Kryptobro: Pump-&-Dump-Kombos,
+//   Baron Monopol: Duck-only Erbschaftswelle, Tech-Millionär: VR-Brillen-Kopfpanzer + harter Kombo-Boss,
 //   König Leberkäs: Brezn-Schwinger (Duck-only) + schneller Festzelt-Jab + Maßkrug-Hammer).
-// - Monotone Casual-Siegquote: Miet-Hai > Bonus-Bot > Baron Monopol > Blech-Baron > König Leberkäs (~25-35%)
+// - Monotone Casual-Siegquote: Miet-Hai > Kryptobro > Baron Monopol > Tech-Millionär > König Leberkäs (~25-35%)
 // - Typische Kampfdauer ~2 Runden (Zwischenrunde mit Genosse Coach wird regulär erlebt).
 
-export const OPPONENT_ORDER = ['miet-hai', 'bonus-bot', 'baron-monopol', 'blech-baron', 'koenig-leberkaes'];
+export const OPPONENT_ORDER = ['miet-hai', 'kryptobro', 'baron-monopol', 'tech-millionaer', 'koenig-leberkaes'];
 
 export const OPPONENTS = {
   'miet-hai': {
@@ -102,14 +102,14 @@ export const OPPONENTS = {
     ],
   },
 
-  'bonus-bot': {
-    id: 'bonus-bot',
-    textKey: 'bonusBot',
-    sheetKey: 'bonus-bot',
-    portraitKey: 'bonus_bot',
+  'kryptobro': {
+    id: 'kryptobro',
+    textKey: 'kryptobro',
+    sheetKey: 'kryptobro',
+    portraitKey: 'kryptobro',
     difficulty: 'MITTEL',
     difficultyColor: '#70dcff',
-    musicTrack: 'fightBot',
+    musicTrack: 'fightKrypto',
     hpMax: 140,
     guard: {
       initial: 'low',
@@ -140,7 +140,7 @@ export const OPPONENTS = {
         counterTarget: 'body',
         counterWindowLast: 11,
         flashAt: 21,
-        audioCue: 'calcBeep',
+        audioCue: 'kryptoPing',
         punishHits: 3,
       },
       hook: {
@@ -155,7 +155,7 @@ export const OPPONENTS = {
         counterTarget: 'body',
         counterWindowLast: 13,
         flashAt: 24,
-        audioCue: 'calcDouble',
+        audioCue: 'kryptoDump',
         punishHits: 3,
       },
       uppercut: {
@@ -289,20 +289,20 @@ export const OPPONENTS = {
     ],
   },
 
-  'blech-baron': {
-    id: 'blech-baron',
-    textKey: 'blechBaron',
-    sheetKey: 'blech-baron',
-    portraitKey: 'blech_baron',
+  'tech-millionaer': {
+    id: 'tech-millionaer',
+    textKey: 'techMillionaer',
+    sheetKey: 'tech-millionaer',
+    portraitKey: 'tech_millionaer',
     difficulty: 'BOSS',
     difficultyColor: '#ff5858',
-    musicTrack: 'fightBoss',
+    musicTrack: 'fightTech',
     hpMax: 164,
     guard: {
       initial: 'high',
       switchMin: 44,
       switchMax: 78,
-      armoredHead: true, // Signatur: Blechhelm wehrt normale Kopfschläge im Idle ab!
+      armoredHead: true, // Signatur: VR-Brille wehrt normale Kopfschläge im Idle ab!
       counterAfterBlocks: 2,
     },
     ai: {
@@ -357,7 +357,7 @@ export const OPPONENTS = {
         counterTarget: 'head',
         counterWindowLast: 13,
         flashAt: 24,
-        audioCue: 'bossAlarm',
+        audioCue: 'heavyAlarm',
         punishHits: 3,
       },
     },
@@ -451,7 +451,7 @@ export const OPPONENTS = {
         counterTarget: 'head',
         counterWindowLast: 14,
         flashAt: 25,
-        audioCue: 'bossAlarm',
+        audioCue: 'heavyAlarm',
         punishHits: 3,
       },
     },

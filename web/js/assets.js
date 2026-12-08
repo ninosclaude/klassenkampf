@@ -14,9 +14,9 @@ export class AssetStore {
     await Promise.allSettled([
       this._loadSheet('marx', `${this.basePath}/marx.json`),
       this._loadSheet('miet-hai', `${this.basePath}/miet-hai.json`),
-      this._loadSheet('bonus-bot', `${this.basePath}/bonus-bot.json`),
+      this._loadSheet('kryptobro', `${this.basePath}/kryptobro.json`),
       this._loadSheet('baron-monopol', `${this.basePath}/baron-monopol.json`),
-      this._loadSheet('blech-baron', `${this.basePath}/blech-baron.json`),
+      this._loadSheet('tech-millionaer', `${this.basePath}/tech-millionaer.json`),
       this._loadSheet('koenig-leberkaes', `${this.basePath}/koenig-leberkaes.json`),
       this._loadSheet('portraits', `${this.basePath}/portraits.json`),
       this._loadHud(`${this.basePath}/hud.json`),

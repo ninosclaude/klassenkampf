@@ -770,7 +770,7 @@ export class BoxingEngine {
 
     // 5. Gegner im IDLE (Neutral): Aktive Deckung! Blindes Mashing wird geblockt und bestraft!
     if (o.state === OPP_STATE.IDLE) {
-      // Blech-Barons Panzerhelm blockt normale Kopfschläge im Neutral immer!
+      // VR-Brille (Tech-Millionär) blockt normale Kopfschläge im Neutral immer!
       if (this.oppConfig.guard.armoredHead && p.punchTarget === 'head') {
         this._opponentBlockPunch(impactX, impactY, true, false);
         return;

@@ -1,6 +1,6 @@
 // Alle deutschen Spieltexte für "Klassenkampf — Weihnachtsedition"
 // Geschrieben von dev.build (Gemini 4 Neon).
-// Ton: augenzwinkernd, weihnachtlich, links-satirisch gegen 4 fiktive Kapitalisten-Karikaturen,
+// Ton: augenzwinkernd, weihnachtlich, links-satirisch gegen 5 fiktive menschliche Kapitalisten-Karikaturen,
 // mit Marx-/Engels-Wortspielen & Unterschleißheim-/Lohhof-Flair.
 // Keine realen Politiker/Personen, keine realen Firmen/Läden, keine fremden Parteien, keine verbotenen Symbole.
 
@@ -157,69 +157,6 @@ export const TEXTS = {
       ],
     },
 
-    bonusBot: {
-      id: 'bonus-bot',
-      name: 'BONUS-BOT',
-      shortName: 'BONUS-BOT',
-      title: 'RECHEN-MANAGER V9.9',
-      weight: '999% RENDITE-LOGIK',
-      record: '42-0 (ALGORITHMUS)',
-      introQuotes: [
-        'BERECHNE WEIHNACHTSBONUS... FÜR DICH: NULL EURO!',
-        'BEEP! DEIN FEIERABEND WURDE WEGRATIONALISIERT!',
-        'UPDATE 24.12.: KEKS-BUDGET AUF OBSTKORB GEKÜRZT!',
-        'SCANNE BART... UNPRODUKTIVE WOLLMASSE ENTDECKT!',
-        'S-BAHN FÄLLT AUS? SUPER, MEHR ZEIT IM BÜRO!',
-      ],
-      tauntQuotes: [
-        'EFFIZIENZ-CHECK: PAUSE GESTRICHEN!',
-        'BEEP BOOP! MEHR ARBEIT, WENIGER KEKSE!',
-        'DIVIDENDE STEIGT! DEIN LOHN BLEIBT!',
-        'ICH ZAHLE IN REICHWEITE UND APPLAUS!',
-        'WEIHNACHTSFEIER? BITTE AUSSTEMPELN!',
-        'BEEP! ÜBERSTUNDEN SIND ABGEGOLTEN!',
-        'FEHLER: WORK-LIFE-BALANCE UNBEKANNT!',
-        'OBSTKORB LEER! BONUS GEHT AN MICH!',
-        'DEIN LINKER JAB IST NICHT SKALIERBAR!',
-        'SYNC-MEETING AM HEILIGABEND UM 23 UHR!',
-      ],
-      riseQuotes: [
-        'NEUSTART! BONUS-MODUS AKTIVIERT!',
-        'FEHLER 404: SOLIDARITÄT UNBEKANNT!',
-        'NOT-PATCH: STREICHE URLAUBSGELD!',
-        'SYSTEM-REBOOT! MEHR ÜBERSTUNDEN!',
-        'BACKUP GELADEN! LOHN BLEIBT FLACH!',
-      ],
-      winQuotes: [
-        'OPTIMIERUNG FERTIG! FEIERABEND GESTRICHEN!',
-        'BEEP! DEIN WEIHNACHTSGELD GEHT IN DIE CLOUD!',
-        'ZIEL ERREICHT! MORGEN FRÜHSCHICHT UM FÜNF!',
-        'DER ALGORITHMUS KENNT KEINE BESCHERUNG!',
-      ],
-      lossQuotes: [
-        'KURZSCHLUSS... DER BETRIEBSRAT HAT GEWONNEN!',
-        'BLUESCREEN! TARIFVERTRAG ÜBERSCHREIBT KERNEL!',
-        'BEEP... MEINE KALKULATION... BRENNT!',
-        'SYSTEM-STOPP: ZU VIEL KLASSENBEWUSSTSEIN!',
-      ],
-      coachTips: {
-        round1: [
-          'VISIER € € + PIEPEN = BONUS-KOMBI! ERST BLOCKEN, DANN AUSWEICHEN!',
-          'TRIFF SEINEN KÖRPER BEIM ANTENNEN-BLITZ FÜR EINEN STERN!',
-        ],
-        round2: [
-          'METALL WEISS = ÜBERSTUNDEN-HAMMER! SEITLICH AUSWEICHEN!',
-          'NACH SEINER DREIFACH-KOMBI IST ER ÜBERHITZT - FEUER FREI!',
-        ],
-      },
-      winBanners: [
-        'ALGORITHMUS GEKNACKT! WEIHNACHTSGELD FÜR ALLE!',
-        'BETRIEBSRAT GEGRÜNDET! OBSTKORB PLUS TARIFLOHN!',
-        'BONUS-BOT ABGESTÖPSELT! FEIERABEND IN UNTERSCHLEISSHEIM!',
-        'MEHRWERT ZURÜCKGEHOLT! DIE BELEGSCHAFT FEIERT!',
-      ],
-    },
-
     baronMonopol: {
       id: 'baron-monopol',
       name: 'BARON MONOPOL',
@@ -280,69 +217,6 @@ export const TEXTS = {
         'ERBSCHAFTSWELLE ABGEDUCKT! GERECHTES FEST!',
         'STEUERSCHLUPFLOCH GESTOPFT! CHAMPAGNER FÜR DIE BASIS!',
         'DIE SCHÄRPE FÄLLT! GEMEINWOHL SCHLÄGT RENDITE!',
-      ],
-    },
-
-    blechBaron: {
-      id: 'blech-baron',
-      name: 'BLECH-BARON',
-      shortName: 'BLECH-BOSS',
-      title: 'RITTER DER SPARPOLITIK',
-      weight: 'SCHWERMETALL-PRIVILEG',
-      record: '100-0 (GEPANZERT)',
-      introQuotes: [
-        'SCHULDENBREMSE AN! HIER KOMMT KEIN ANTRAG DURCH!',
-        'MEIN BLECHHELM IST GEGEN JEDE VERNUNFT GEHÄRTET!',
-        'KEIN GELD FÜR KITAS, ABER VIEL BLECH FÜR MICH!',
-        'GÜRTEL ENGER SCHNALLEN - ICH TRAGE RÜSTUNG!',
-        'SPART EUCH DIE SCHLÄGE - ICH SPARE AN EUCH!',
-      ],
-      tauntQuotes: [
-        'MEIN BLECHHELM HÄLT JEDEN ANTRAG AUS!',
-        'SOZIALSTAAT? KLINGT NACH ROST!',
-        'KEIN GLÜHWEIN OHNE GEGENFINANZIERUNG!',
-        'SCHWARZE NULL STEHT - DU BALD NICHT!',
-        'MEHR RÜSTUNG, WENIGER WEIHNACHTSKITSCH!',
-        'KÜRZUNG! DEINE HERZEN SIND ZU TEUER!',
-        'INVESTITIONEN? NUR IN MEIN VISIER!',
-        'KEIN GELD FÜR BRÜCKEN - NUR FÜR BLECH!',
-        'SPARPAKET LINKS, SPARPAKET RECHTS!',
-        'SCHWARZE NULL IM RING UND IM HERZEN!',
-      ],
-      riseQuotes: [
-        'NUR EINE DELLE! DIE RÜSTUNG HÄLT!',
-        'NOTVERORDNUNG! JETZT WIRD ES EISERN!',
-        'HAUSHALTSSPERRE! ICH STEHE WIEDER!',
-        'BLECH ROSTET NICHT - ES KONTERT!',
-        'SCHULDENBREMSE AUF STUFE ZWEI!',
-      ],
-      winQuotes: [
-        'DIE FESTUNG STEHT! SPARSAMES WEIHNACHTSFEST!',
-        'KEINE BESCHERUNG - HAUSHALT AUSGEGLICHEN!',
-        'DER BLECHHELM BLEIBT UNBEUGSAM!',
-        'SPARPOLITIK SIEGT - LICHTERKETTE AUS!',
-      ],
-      lossQuotes: [
-        'MEIN HELM... ZERBEULT! DIE SOLIDARITÄT SIEGT!',
-        'SCHULDENBREMSE GEBROCHEN! ÜBERALL GLÜHWEIN!',
-        'KLONK... ICH SEHE NUR NOCH ROTE STERNE!',
-        'RÜSTUNG FÄLLT! INVESTIERT IN DIE FEIER!',
-      ],
-      coachTips: {
-        round1: [
-          'BLECHHELM BLOCKT KOPF! ERST KÖRPER TREFFEN ODER GOLD-SCHLITZ KONTERN!',
-          'NACH SAUBEREM AUSWEICHEN IST DIE RÜSTUNG OFFEN - FEUER FREI!',
-        ],
-        round2: [
-          'RITTER GLÜHT WEISS = FEUDAL-STURM! SEITLICH AUSWEICHEN!',
-          'HEB STERNE AUF: DER SOLIDAR-SCHLAG DURCHSCHLÄGT JEDES BLECH!',
-        ],
-      },
-      winBanners: [
-        'SCHULDENBREMSE GELÖST! DIE BLECH-RÜSTUNG FÄLLT!',
-        'BLECHHELM ZERBEULT! VOLLES BUDGET FÜR DIE FEIER!',
-        'EISERNER SPAR-BOSS ENTMACHTET! LICHTERKETTE AN!',
-        'KLONK! SOLIDARITÄT IST HÄRTER ALS STAHL!',
       ],
     },
 
@@ -408,6 +282,132 @@ export const TEXTS = {
         'FEUDAL-PROTZ ENTMACHTET! HOCH DIE SOLIDARITÄT!',
       ],
     },
+
+    kryptobro: {
+      id: 'kryptobro',
+      name: 'KRYPTOBRO',
+      shortName: 'KRYPTOBRO',
+      title: 'PROPHET DES LUFT-COINS',
+      weight: '1000X HEBEL & HEISSE LUFT',
+      record: '42-0 (AUF DER CHAIN)',
+      introQuotes: [
+        'KAUF MEINEN SCHNEE-COIN - MORGEN ZUM MOND!',
+        'WEIHNACHTSGELD? ICH ZAHL IN NFT-KARTEN!',
+        'HODL DEINE DECKUNG! ICH ZIEH DEN RUG-PULL!',
+        'KEINE ANGST VOR KÄLTE - MEIN RIG HEIZT!',
+        'MEIN WHITEPAPER HAT NULL INHALT, ABER HYPE!',
+      ],
+      tauntQuotes: [
+        'HODL! DEINE DECKUNG CRASHT GLEICH!',
+        'NFT-SCHNEEFLOCKE! NUR 9000 EURO!',
+        'RUG-PULL KOMMT VOR DER BESCHERUNG!',
+        'DIAMANT-FÄUSTE! PAPIER-DECKUNG!',
+        'DEIN LOHN? ZAHL ICH IN LUFT-TOKEN!',
+        'KOMM IN DIE GRUPPE! KEIN SCAM!',
+        'KRYPTO-WINTER? MEIN ANZUG HÄLT WARM!',
+        'KEIN GLÜHWEIN OHNE BLOCKCHAIN!',
+        'PUMP DEN JAB, DUMP DIE RECHTE!',
+        'DER KURS STEIGT - VERTRAU MIR, BRO!',
+      ],
+      riseQuotes: [
+        'NUR EIN DIP! KAUF DEN NIEDERSCHLAG!',
+        'ICH HODL MICH EINFACH WIEDER HOCH!',
+        'KEIN CRASH - NUR EINE KORREKTUR!',
+        'NEUER COIN, NEUES GLÜCK, BRO!',
+        'MEIN WALLET IST NOCH NICHT LEER!',
+      ],
+      winQuotes: [
+        'RUG-PULL GEGLÜCKT! FROHES FEST AUF DER INSEL!',
+        'ZUM MOND! DEINE HERZEN SIND JETZT MEIN NFT!',
+        'HAB ICH DOCH GESAGT - EINFACH HODLN, BRO!',
+        'DEIN WEIHNACHTSBONUS IST JETZT EIN TOKEN!',
+      ],
+      lossQuotes: [
+        'NEIN! MEIN SCHNEE-COIN STEHT BEI NULL!',
+        'HILFE! ICH HAB MEINE SEED-PHRASE VERGESSEN!',
+        'TOTALVERLUST! DAS WAR KEIN DIP, DAS WAR MARX!',
+        'OH NEIN - ECHTE ARBEIT STATT LUFT-COINS!',
+      ],
+      coachTips: {
+        round1: [
+          'BRILLE HOCH + GLANZ (ARM KAUM WEG) = JAB! BLOCKEN UND KÖRPER-KONTER!',
+          'ARM WEIT WEG + ROTE LASER-AUGEN = RUG-PULL! DUCKEN ODER AUSWEICHEN!',
+        ],
+        round2: [
+          'KÖRPER BLITZT WEISS IN DER HOCKE = MOND-HAMMER! SEITLICH AUSWEICHEN!',
+          'NACH SEINER DREIFACH-KOMBI IST DER KURS IM KELLER - FEUER FREI!',
+        ],
+      },
+      winBanners: [
+        'KRYPTO-BLASE GEPLATZT! ECHTER LOHN STATT LUFT-COIN!',
+        'RUG-PULL GESTOPPT! KEIN SCAM IN UNTERSCHLEISSHEIM!',
+        'NFT-WEIHNACHT ABGESAGT! ECHTE KEKSE FÜR ALLE!',
+        'LUFT-TOKEN ENTLARVT! SOLIDARITÄT STÜRZT NICHT AB!',
+      ],
+    },
+
+    techMillionaer: {
+      id: 'tech-millionaer',
+      name: 'TECH-MILLIONÄR',
+      shortName: 'TECH-BOSS',
+      title: 'GURU DER DISRUPTION',
+      weight: '99 MRD. STEUER-TRICK',
+      record: '100-0 (DISRUPTIERT)',
+      introQuotes: [
+        'WIR MACHEN DIE WELT BESSER - PER ABO-MODELL!',
+        'MEINE KEYNOTE DAUERT DREI RUNDEN - KEINE FRAGEN!',
+        'STEUERN ZAHLEN? NICHT SKALIERBAR, KARL!',
+        'ICH DISRUPTIERE JETZT DEINE WEIHNACHTSFEIER!',
+        'ICH FLIEG ZUM MARS - IHR ZAHLT DEN SPRIT!',
+      ],
+      tauntQuotes: [
+        'WIR MACHEN DIE WELT BESSER - GLAUBS!',
+        'DEINE DECKUNG IST NICHT SKALIERBAR!',
+        'EIN ABO FÜR LUFT? GENIALES FEATURE!',
+        'STEUERN SIND SO LETZTES JAHRTAUSEND!',
+        'SCHNELL KAPUTTMACHEN, TEUER VERKAUFEN!',
+        'MEINE RAKETE WARTET SCHON IM GARTEN!',
+        'BETRIEBSRAT? BUG WIRD WEGGEPATCHT!',
+        'DAS IST KEIN MONOPOL - DAS IST HYPE!',
+        'DEIN GLÜHWEIN KOMMT JETZT ALS ABO!',
+        'ICH HAB DEN WEIHNACHTSMANN DISRUPTIERT!',
+      ],
+      riseQuotes: [
+        'NUR EIN BETA-TEST! UPDATE LÄUFT!',
+        'ICH PIVOTIERE EINFACH IN RUNDE ZWEI!',
+        'DAS WAR EIN FEATURE, KEIN TREFFER!',
+        'MEINE HOLDING FÄNGT MICH AUF!',
+        'KEYNOTE GEHT WEITER - APPLAUS BITTE!',
+      ],
+      winQuotes: [
+        'WELT VERBESSERT! AB MORGEN KOSTET ATMEN ABO!',
+        'DISRUPTION KOMPLETT! ICH FLIEG JETZT LOS!',
+        'NULL STEUERN, VOLLER SIEG - SO GEHT INNOVATION!',
+        'DEIN RING GEHÖRT JETZT MEINER CLOUD-HOLDING!',
+      ],
+      lossQuotes: [
+        'NEIN! MEINE RAKETE HEBT OHNE MICH AB!',
+        'OH SCHRECK - DER BETRIEBSRAT HAT GEWONNEN!',
+        'MEIN STEUERSPARMODELL... ABGESTÜRZT!',
+        'HILFE! ICH MUSS ECHTE STEUERN ZAHLEN!',
+      ],
+      coachTips: {
+        round1: [
+          'VR-BRILLE BLOCKT KOPF! ERST KÖRPER ODER GRÜNE LED LINKS KONTERN!',
+          'ARM WEIT WEG + CYAN-STRAHLEN = HAKEN! DUCKEN ODER AUSWEICHEN!',
+        ],
+        round2: [
+          'KÖRPER BLITZT WEISS IN DER HOCKE = RAKETEN-START! SEITLICH AUSWEICHEN!',
+          'HEB STERNE AUF: DER SOLIDAR-SCHLAG KNACKT JEDE VR-BRILLE!',
+        ],
+      },
+      winBanners: [
+        'STEUERSPARMODELL GEKNACKT! GELD FÜR ALLE STATT MARS!',
+        'KEYNOTE ABGESAGT! BETRIEBSRAT SIEGT IN LOHHOF!',
+        'ABO-FALLE GESTOPPT! FREIES FEST IN UNTERSCHLEISSHEIM!',
+        'DISRUPTION GESCHEITERT! SOLIDARITÄT SKALIERT BESSER!',
+      ],
+    },
   },
 
   hud: {
@@ -426,7 +426,7 @@ export const TEXTS = {
     star: 'STERN!',
     superPunch: 'SOLIDAR-SCHLAG!',
     block: 'BLOCK!',
-    armor: 'RÜSTUNG! KÖRPER!',
+    armor: 'VR-BRILLE! KÖRPER!',
     guardBreak: 'DURCHBROCHEN!',
     sweepHit: 'DUCKEN!',
     exhausted: 'ERSCHÖPFT!',
