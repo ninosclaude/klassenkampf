@@ -13,7 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image  # noqa: E402
-import marx, miethai, scene, opponents, boxer, logo, leberkaes, wave6  # noqa: E402
+import marx, miethai, scene, opponents, boxer, logo, leberkaes, wave6, controller  # noqa: E402
 from px import anchored_frame, reanchor_floor, pack, FONT, FONT_CHARS, Layer  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'web', 'assets'))
@@ -94,6 +94,13 @@ def main():
     big.convert('RGB').save(os.path.join(ICONS, 'icon-512.png'))
     for n, name in ((192, 'icon-192.png'), (180, 'apple-touch-icon.png')):
         big.convert('RGB').resize((n, n), Image.LANCZOS).save(os.path.join(ICONS, name))
+
+    # on-screen retro gamepad (wave 7) + 9-slice overlay button frames
+    csheet, cmeta = controller.sheet()
+    csheet.save(os.path.join(OUT, 'controller.png'))
+    json.dump(cmeta, open(os.path.join(OUT, 'controller.json'), 'w'), indent=1)
+    for kind, name in (('normal', 'btn9.png'), ('primary', 'btn9-primary.png'), ('down', 'btn9-down.png')):
+        controller.nine(kind).save(os.path.join(OUT, name))
 
     # HUD
     h, slots = scene.hud()

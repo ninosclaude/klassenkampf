@@ -1,0 +1,300 @@
+{
+ "image": "controller.png",
+ "note": "Logical 1x pixel art. Draw each wing on its own canvas, imageSmoothingEnabled=false, integer scale (4x on iPad landscape = 152 CSS px wide). Part x/y and hit rects are relative to the wing top-left. Draw base, then each part (pressed frame while held). Hide both wings when a real gamepad is connected.",
+ "frames": {
+  "a": {
+   "x": 0,
+   "y": 134,
+   "w": 20,
+   "h": 20
+  },
+  "a_down": {
+   "x": 22,
+   "y": 134,
+   "w": 20,
+   "h": 20
+  },
+  "b": {
+   "x": 44,
+   "y": 134,
+   "w": 20,
+   "h": 20
+  },
+  "b_down": {
+   "x": 66,
+   "y": 134,
+   "w": 20,
+   "h": 20
+  },
+  "dpad": {
+   "x": 80,
+   "y": 0,
+   "w": 33,
+   "h": 33
+  },
+  "dpad_down": {
+   "x": 150,
+   "y": 0,
+   "w": 33,
+   "h": 33
+  },
+  "dpad_left": {
+   "x": 185,
+   "y": 0,
+   "w": 33,
+   "h": 33
+  },
+  "dpad_right": {
+   "x": 220,
+   "y": 0,
+   "w": 33,
+   "h": 33
+  },
+  "dpad_up": {
+   "x": 115,
+   "y": 0,
+   "w": 33,
+   "h": 33
+  },
+  "pause": {
+   "x": 184,
+   "y": 134,
+   "w": 22,
+   "h": 11
+  },
+  "pause_down": {
+   "x": 208,
+   "y": 134,
+   "w": 22,
+   "h": 11
+  },
+  "select": {
+   "x": 232,
+   "y": 134,
+   "w": 16,
+   "h": 7
+  },
+  "select_down": {
+   "x": 0,
+   "y": 156,
+   "w": 16,
+   "h": 7
+  },
+  "start": {
+   "x": 18,
+   "y": 156,
+   "w": 16,
+   "h": 7
+  },
+  "start_down": {
+   "x": 36,
+   "y": 156,
+   "w": 16,
+   "h": 7
+  },
+  "start_star": {
+   "x": 54,
+   "y": 156,
+   "w": 16,
+   "h": 7
+  },
+  "start_star_down": {
+   "x": 72,
+   "y": 156,
+   "w": 16,
+   "h": 7
+  },
+  "ton": {
+   "x": 88,
+   "y": 134,
+   "w": 22,
+   "h": 11
+  },
+  "ton_down": {
+   "x": 112,
+   "y": 134,
+   "w": 22,
+   "h": 11
+  },
+  "ton_off": {
+   "x": 136,
+   "y": 134,
+   "w": 22,
+   "h": 11
+  },
+  "ton_off_down": {
+   "x": 160,
+   "y": 134,
+   "w": 22,
+   "h": 11
+  },
+  "wing_left": {
+   "x": 0,
+   "y": 0,
+   "w": 38,
+   "h": 132
+  },
+  "wing_right": {
+   "x": 40,
+   "y": 0,
+   "w": 38,
+   "h": 132
+  }
+ },
+ "wings": {
+  "left": {
+   "w": 38,
+   "h": 132,
+   "base": "wing_left",
+   "parts": [
+    {
+     "id": "ton",
+     "frame": "ton",
+     "pressed": "ton_down",
+     "x": 8,
+     "y": 4,
+     "hit": {
+      "x": 2,
+      "y": 1,
+      "w": 34,
+      "h": 15
+     },
+     "note": "sound off: frames ton_off / ton_off_down"
+    },
+    {
+     "id": "dpad",
+     "frame": "dpad",
+     "x": 2,
+     "y": 44,
+     "pressed": {
+      "up": "dpad_up",
+      "down": "dpad_down",
+      "left": "dpad_left",
+      "right": "dpad_right"
+     },
+     "center": {
+      "x": 18,
+      "y": 60
+     },
+     "deadzone": 3,
+     "area": {
+      "x": 0,
+      "y": 33,
+      "w": 38,
+      "h": 60
+     },
+     "hits": {
+      "up": {
+       "x": 0,
+       "y": 33,
+       "w": 38,
+       "h": 24
+      },
+      "down": {
+       "x": 0,
+       "y": 66,
+       "w": 38,
+       "h": 27
+      },
+      "left": {
+       "x": 0,
+       "y": 40,
+       "w": 16,
+       "h": 46
+      },
+      "right": {
+       "x": 22,
+       "y": 40,
+       "w": 16,
+       "h": 46
+      }
+     },
+     "note": "graphic arms are 11 px (44 CSS px); use the whole area (much larger than the graphic) and resolve the direction by angle from center (dominant axis), ignore inside deadzone; a sliding thumb may change direction. hits = same split as rects"
+    },
+    {
+     "id": "select",
+     "frame": "select",
+     "pressed": "select_down",
+     "x": 11,
+     "y": 105,
+     "hit": {
+      "x": 2,
+      "y": 95,
+      "w": 34,
+      "h": 24
+     }
+    }
+   ]
+  },
+  "right": {
+   "w": 38,
+   "h": 132,
+   "base": "wing_right",
+   "parts": [
+    {
+     "id": "pause",
+     "frame": "pause",
+     "pressed": "pause_down",
+     "x": 8,
+     "y": 4,
+     "hit": {
+      "x": 2,
+      "y": 1,
+      "w": 34,
+      "h": 15
+     }
+    },
+    {
+     "id": "a",
+     "frame": "a",
+     "pressed": "a_down",
+     "x": 16,
+     "y": 36,
+     "hit": {
+      "x": 15,
+      "y": 33,
+      "w": 23,
+      "h": 29
+     }
+    },
+    {
+     "id": "b",
+     "frame": "b",
+     "pressed": "b_down",
+     "x": 2,
+     "y": 56,
+     "hit": {
+      "x": 0,
+      "y": 62,
+      "w": 23,
+      "h": 28
+     }
+    },
+    {
+     "id": "start",
+     "frame": "start",
+     "pressed": "start_down",
+     "x": 11,
+     "y": 105,
+     "hit": {
+      "x": 2,
+      "y": 95,
+      "w": 34,
+      "h": 24
+     },
+     "note": "Marx has >=1 star: frames start_star / start_star_down (gold)"
+    }
+   ]
+  }
+ },
+ "mapping": {
+  "dpad.left/right": "dodge",
+  "dpad.down": "block (2x = duck)",
+  "dpad.up + a/b": "head punch",
+  "b": "left punch",
+  "a": "right punch",
+  "start": "star punch / menu start",
+  "select": "pause / between-round boost",
+  "note": "same NES mapping as the real gamepad (input.js)"
+ }
+}
