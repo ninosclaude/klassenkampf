@@ -264,7 +264,7 @@ async function boot() {
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyM' && !e.repeat) {
+    if (e.code === 'KeyM' && !e.repeat && engine.phase !== PHASE.HIGHSCORE_ENTRY) {
       toggleMuteUI();
     }
   });
@@ -450,6 +450,9 @@ async function boot() {
 
     if (engine.phase === PHASE.FIGHT || engine.phase === PHASE.ROUND_INTRO || engine.phase === PHASE.KNOCKDOWN) {
       pauseModal.classList.toggle('is-open', engine.paused);
+    }
+    if (!pauseModal.classList.contains('is-open')) {
+      resetConfirmResetUI();
     }
     resultBar.classList.toggle('is-visible', engine.phase === PHASE.RESULT);
     const pendingHs = Boolean(engine.phase === PHASE.RESULT && engine.result?.highscorePending);

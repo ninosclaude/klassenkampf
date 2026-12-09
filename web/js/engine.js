@@ -1680,7 +1680,12 @@ export class BoxingEngine {
       return;
     }
     if (this.phaseTimer < 16) return;
+    const attractDirWake = Boolean(
+      this.hsList.attract &&
+      (input.justPressed.menuLeft || input.justPressed.menuRight || input.justPressed.dodgeLeft || input.justPressed.dodgeRight)
+    );
     if (
+      attractDirWake ||
       input.justPressed.menuConfirm ||
       input.justPressed.menuBack ||
       input.justPressed.select ||
