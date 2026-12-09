@@ -161,8 +161,22 @@ def mini(label, pressed, off=False):
     if not pressed:
         l._rect(2, 1, 19, 1, 'W'); l._rect(2, 9, 19, 9, 'D')
     col = 'D' if off else 'H'
+    dy = 1 if pressed else 0
     if label == 'PAUSE':                                   # two bars, no text
         l._rect(8, 3, 9, 7, col); l._rect(12, 3, 13, 7, col)
+    elif label in ('FULL', 'EXIT'):                        # 4 corner brackets: out = enter, in = exit
+        x0, y0, x1, y1 = 5, 2 + dy, 16, 8 + dy             # 12x7 box, arms 3 wide / 2 high
+        for cx, cy, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
+            if label == 'FULL':                            # vertex on the outside corner
+                vx, vy = cx, cy
+                hx, hy = 1, 1                              # arms run inward
+            else:                                          # vertex on the inside, arms run outward
+                vx, vy = cx + 2 * sx, cy + sy
+                hx, hy = -1, -1
+            for i in range(3):
+                l._set(vx + hx * sx * i, vy, col)
+            for i in range(2):
+                l._set(vx, vy + hy * sy * i, col)
     else:
         tiny(l, label, (22 - tiny_w(label)) // 2, 3 + (1 if pressed else 0), col)
         if off:
@@ -184,6 +198,8 @@ def build():
         'ton': mini('TON', False), 'ton_down': mini('TON', True),
         'ton_off': mini('TON', False, off=True), 'ton_off_down': mini('TON', True, off=True),
         'pause': mini('PAUSE', False), 'pause_down': mini('PAUSE', True),
+        'fs_enter': mini('FULL', False), 'fs_enter_down': mini('FULL', True),
+        'fs_exit': mini('EXIT', False), 'fs_exit_down': mini('EXIT', True),
     }
     # labels are baked into the wings (they never change)
     wl, wr = frames['wing_left'], frames['wing_right']
