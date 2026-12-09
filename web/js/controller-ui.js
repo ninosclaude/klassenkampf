@@ -62,6 +62,8 @@ export class VirtualNesController {
     rightCanvas,
     miniTonCanvas,
     miniPauseCanvas,
+    dockFsCanvas,
+    miniFsCanvas,
     assets,
     input,
     onToggleMute,
@@ -71,19 +73,33 @@ export class VirtualNesController {
     this.rightCanvas = rightCanvas;
     this.miniTonCanvas = miniTonCanvas;
     this.miniPauseCanvas = miniPauseCanvas;
+    this.dockFsCanvas = dockFsCanvas;
+    this.miniFsCanvas = miniFsCanvas;
     this.assets = assets;
     this.input = input;
     this.onToggleMute = onToggleMute;
     this.onTogglePause = onTogglePause;
 
     this._activePointers = new Map(); // pointerId -> { wingSide, partId, part }
-    this._uiPressed = { ton: false, pause: false };
+    this._uiPressed = { ton: false, pause: false, fs: false };
     this._wingScale = { left: 4, right: 4 };
 
     this._bindWingCanvas(leftCanvas, 'left');
     this._bindWingCanvas(rightCanvas, 'right');
     this._bindMiniCanvas(miniTonCanvas, 'ton', () => this.onToggleMute?.());
     this._bindMiniCanvas(miniPauseCanvas, 'pause', () => this.onTogglePause?.());
+    this._bindFsPressState(dockFsCanvas?.parentElement || dockFsCanvas);
+    this._bindFsPressState(miniFsCanvas?.parentElement || miniFsCanvas);
+  }
+
+  _bindFsPressState(el) {
+    if (!el) return;
+    const down = () => { this._uiPressed.fs = true; };
+    const up = () => { this._uiPressed.fs = false; };
+    el.addEventListener('pointerdown', down, { passive: true });
+    el.addEventListener('pointerup', up, { passive: true });
+    el.addEventListener('pointercancel', up, { passive: true });
+    el.addEventListener('pointerleave', up, { passive: true });
   }
 
   _getWingSpec(side) {
@@ -285,6 +301,7 @@ export class VirtualNesController {
     this._activePointers.clear();
     this._uiPressed.ton = false;
     this._uiPressed.pause = false;
+    this._uiPressed.fs = false;
   }
 
   resize() {
@@ -310,15 +327,16 @@ export class VirtualNesController {
       ctx.imageSmoothingEnabled = false;
     }
 
-    // Mini-Corner-Buttons (für Gamepad-Auto-Hide-Modus) mit identischen Pixel-Sprites
-    this._resizeMiniCanvas(this.miniTonCanvas, 'ton', dpr);
-    this._resizeMiniCanvas(this.miniPauseCanvas, 'pause', dpr);
+    // Mini-Corner-Buttons (für Gamepad-Auto-Hide-Modus) & Fullscreen-Buttons (4x = 88x44 CSS-px >= 44px Touch-Ziel!)
+    this._resizeMiniCanvas(this.miniTonCanvas, 'ton', dpr, 4);
+    this._resizeMiniCanvas(this.miniPauseCanvas, 'pause', dpr, 4);
+    this._resizeMiniCanvas(this.dockFsCanvas, 'fs_enter', dpr, 4);
+    this._resizeMiniCanvas(this.miniFsCanvas, 'fs_enter', dpr, 4);
   }
 
-  _resizeMiniCanvas(canvas, frameKey, dpr) {
+  _resizeMiniCanvas(canvas, frameKey, dpr, scale = 4) {
     if (!canvas) return;
-    const f = this.assets.controller?.frames?.[frameKey] || { w: 24, h: 12 };
-    const scale = 3;
+    const f = this.assets.controller?.frames?.[frameKey] || { w: 22, h: 11 };
     const cssW = f.w * scale;
     const cssH = f.h * scale;
     canvas.style.width = `${cssW}px`;
@@ -329,12 +347,14 @@ export class VirtualNesController {
     ctx.imageSmoothingEnabled = false;
   }
 
-  render({ muted, hasStar, tickCount }) {
+  render({ muted, hasStar, isFullscreen = false, tickCount }) {
     const padState = this.input.getVirtualPadState();
     this._renderWing(this.leftCanvas, 'left', padState, { muted, hasStar, tickCount });
     this._renderWing(this.rightCanvas, 'right', padState, { muted, hasStar, tickCount });
     this._renderMiniButton(this.miniTonCanvas, 'ton', muted, this._uiPressed.ton);
     this._renderMiniButton(this.miniPauseCanvas, 'pause', false, this._uiPressed.pause);
+    this._renderMiniButton(this.dockFsCanvas, 'fs', isFullscreen, this._uiPressed.fs);
+    this._renderMiniButton(this.miniFsCanvas, 'fs', isFullscreen, this._uiPressed.fs);
   }
 
   _drawFrame(ctx, ctrl, frameName, x, y) {
@@ -411,7 +431,7 @@ export class VirtualNesController {
     }
   }
 
-  _renderMiniButton(canvas, kind, muted, pressed) {
+  _renderMiniButton(canvas, kind, toggled, pressed) {
     if (!canvas || canvas.width === 0 || canvas.height === 0) return;
     const ctrl = this.assets.controller;
     const ctx = canvas.getContext('2d');
@@ -421,28 +441,32 @@ export class VirtualNesController {
 
     let frameName = kind;
     if (kind === 'ton') {
-      frameName = muted ? (pressed ? 'ton_off_down' : 'ton_off') : (pressed ? 'ton_down' : 'ton');
+      frameName = toggled ? (pressed ? 'ton_off_down' : 'ton_off') : (pressed ? 'ton_down' : 'ton');
     } else if (kind === 'pause') {
       frameName = pressed ? 'pause_down' : 'pause';
+    } else if (kind === 'fs') {
+      frameName = toggled ? (pressed ? 'fs_exit_down' : 'fs_exit') : (pressed ? 'fs_enter_down' : 'fs_enter');
     }
 
-    const f = ctrl?.frames?.[frameName] || ctrl?.frames?.[kind];
+    const fallbackKey = kind === 'fs' ? (toggled ? 'fs_exit' : 'fs_enter') : kind;
+    const f = ctrl?.frames?.[frameName] || ctrl?.frames?.[fallbackKey];
     if (ctrl && f) {
       ctx.drawImage(ctrl.image, f.x, f.y, f.w, f.h, 0, 0, canvas.width, canvas.height);
       return;
     }
 
     // Fallback-Pixel-Button
-    ctx.fillStyle = '#20242c';
+    ctx.fillStyle = pressed ? '#303848' : '#20242c';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = '#d8dce4';
     ctx.lineWidth = 3;
     ctx.strokeRect(1.5, 1.5, canvas.width - 3, canvas.height - 3);
-    ctx.fillStyle = muted ? '#ff6068' : '#f8f8f8';
+    ctx.fillStyle = (kind === 'ton' && toggled) ? '#ff6068' : '#f8f8f8';
     ctx.font = `bold ${Math.round(canvas.height * 0.45)}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(kind === 'ton' ? (muted ? 'AUS' : 'TON') : 'II', canvas.width / 2, canvas.height / 2 + 1);
+    const label = kind === 'ton' ? (toggled ? 'AUS' : 'TON') : (kind === 'fs' ? (toggled ? '><' : '<>') : 'II');
+    ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 1);
   }
 
   _renderFallbackWing(ctx, side, wing, padState, { muted, hasStar }) {

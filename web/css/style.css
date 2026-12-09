@@ -101,6 +101,30 @@ body {
   box-shadow: 3px 3px 0 #000000;
 }
 
+/* Native Button-Hülle für pixel-scharfe Fullscreen-Canvases (Touch-Ziel >= 44 CSS-px, Safari click-sicher) */
+.pixel-icon-btn {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.dock-fs-btn {
+  align-self: center;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
 /* Zentrale Spielfläche */
 .stage-wrap {
   position: relative;
@@ -136,7 +160,7 @@ body {
 
 .dock-status {
   width: 100%;
-  min-height: 58px;
+  min-height: 76px;
   display: flex;
   flex-direction: column;
   align-items: stretch;

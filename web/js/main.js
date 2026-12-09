@@ -50,6 +50,59 @@ async function boot() {
   const pauseModal = document.getElementById('pause-modal');
   const resultBar = document.getElementById('result-actions');
   const nextOppBtn = document.getElementById('btn-next-opp');
+  const dockFsBtn = document.getElementById('btn-dock-fs');
+  const miniFsBtn = document.getElementById('btn-mini-fs');
+  const modalFsBtn = document.getElementById('btn-fullscreen');
+
+  const isStandalone = Boolean(
+    window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true
+  );
+  const rootEl = document.documentElement;
+  const canRequestFs = Boolean(rootEl.requestFullscreen || rootEl.webkitRequestFullscreen);
+  const fsApiEnabled = Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const fullscreenAvailable = !isStandalone && canRequestFs && fsApiEnabled;
+
+  function isFullscreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function syncFullscreenUI() {
+    const active = isFullscreenActive();
+    for (const btn of [dockFsBtn, miniFsBtn, modalFsBtn]) {
+      if (!btn) continue;
+      btn.classList.toggle('is-hidden', !fullscreenAvailable);
+      btn.hidden = !fullscreenAvailable;
+    }
+    const aria = active ? 'Vollbild beenden' : 'Vollbild aktivieren';
+    for (const btn of [dockFsBtn, miniFsBtn]) {
+      if (!btn) continue;
+      btn.setAttribute('aria-label', aria);
+      btn.setAttribute('aria-pressed', String(active));
+      btn.title = aria;
+    }
+    if (modalFsBtn) {
+      modalFsBtn.textContent = `VOLLBILD: ${active ? 'AN' : 'AUS'}`;
+      modalFsBtn.classList.toggle('primary', active);
+    }
+  }
+
+  function toggleFullscreen() {
+    if (!fullscreenAvailable) return;
+    audio.unlock();
+    try {
+      if (isFullscreenActive()) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+        const p = exitFn?.call(document);
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } else {
+        const reqFn = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+        const p = reqFn?.call(rootEl);
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch {
+      // Ignorieren, falls Browser-Policy Vollbild ablehnt
+    }
+  }
 
   const audio = new RetroAudio();
   const assets = new AssetStore('./assets');
@@ -77,11 +130,29 @@ async function boot() {
     rightCanvas: document.getElementById('wing-right-canvas'),
     miniTonCanvas: document.getElementById('mini-ton-canvas'),
     miniPauseCanvas: document.getElementById('mini-pause-canvas'),
+    dockFsCanvas: document.getElementById('dock-fs-canvas'),
+    miniFsCanvas: document.getElementById('mini-fs-canvas'),
     assets,
     input,
     onToggleMute: toggleMuteUI,
     onTogglePause: togglePauseUI,
   });
+
+  // Fullscreen-Buttons nutzen natives 'click' (zuverlässige User-Geste auch in iPadOS Safari!)
+  for (const btn of [dockFsBtn, miniFsBtn, modalFsBtn]) {
+    btn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      toggleFullscreen();
+    });
+  }
+  const handleFullscreenChange = () => {
+    syncFullscreenUI();
+    resizeCanvas();
+    setTimeout(resizeCanvas, 80);
+  };
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+  syncFullscreenUI();
 
   // Jede erste echte Bildschirm-Berührung (touchstart / pointerdown / click) entsperrt iPadOS Safari Audio
   const unlockOnce = () => audio.unlock();
@@ -280,6 +351,7 @@ async function boot() {
     controllerUI.render({
       muted: audio.muted,
       hasStar,
+      isFullscreen: isFullscreenActive(),
       tickCount: engine.tickCount,
     });
   }
@@ -323,10 +395,6 @@ async function boot() {
     engine.starsUsed = 2;
     engine._finishMatch(true, 'tko');
   }
-
-  const isStandalone = Boolean(
-    window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true
-  );
 
   const getUiState = () => ({
     gamepadConnected: input.gamepadConnected,

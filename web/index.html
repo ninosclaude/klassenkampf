@@ -25,6 +25,9 @@
       </div>
       <div class="corner-group corner-right">
         <canvas id="mini-pause-canvas" class="mini-pixel-btn" role="button" aria-label="Pause und Steuerung"></canvas>
+        <button id="btn-mini-fs" class="pixel-icon-btn" type="button" aria-label="Vollbild umschalten" aria-pressed="false" title="Vollbild">
+          <canvas id="mini-fs-canvas" class="mini-pixel-btn" aria-hidden="true"></canvas>
+        </button>
       </div>
     </div>
 
@@ -63,6 +66,9 @@
     <aside class="dock dock-right" aria-label="NES Tasten B, A, Start und Pause">
       <div class="dock-status dock-status-right">
         <span id="star-badge" class="nes-badge star-badge">★ 0</span>
+        <button id="btn-dock-fs" class="pixel-icon-btn dock-fs-btn" type="button" aria-label="Vollbild umschalten" aria-pressed="false" title="Vollbild">
+          <canvas id="dock-fs-canvas" class="mini-pixel-btn" aria-hidden="true"></canvas>
+        </button>
       </div>
 
       <div class="wing-stage">
@@ -99,6 +105,7 @@
 
       <div class="modal-actions">
         <button id="btn-resume" class="overlay-btn primary" type="button">WEITERBOXEN</button>
+        <button id="btn-fullscreen" class="overlay-btn" type="button">VOLLBILD: AUS</button>
         <button id="btn-swap-ab" class="overlay-btn" type="button">A/B TAUSCHEN: AUS</button>
         <button id="btn-restart" class="overlay-btn" type="button">NEU STARTEN</button>
         <button id="btn-title" class="overlay-btn" type="button">ZUM TITEL</button>
