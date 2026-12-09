@@ -14,3 +14,7 @@ CLAUDE.local.md
 node_modules/
 *.log
 .DS_Store
+
+# Local-only (not for the public repo)
+openrig-specs/
+docs/references/nes-punchout-original-ref.jpg
