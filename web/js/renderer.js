@@ -6,7 +6,7 @@
 import { PHASE, PLAYER_STATE, OPP_STATE, MAX_HP } from './engine.js';
 import { TEXTS } from './texts.js';
 import { OPPONENT_ORDER, getOpponentConfig } from './opponents.js';
-import { drawPixelText, drawWrappedPixelText } from './font.js';
+import { drawPixelText, drawWrappedPixelText, measurePixelText } from './font.js';
 
 export const LOGICAL_W = 256;
 export const LOGICAL_H = 240;
@@ -28,9 +28,15 @@ export function getTitleCardRects() {
   }));
 }
 export const TITLE_CARD_RECTS = getTitleCardRects();
-export const TITLE_MODE_RECT = { x: 46, y: 135, w: 164, h: 13 };
+export const TITLE_MODE_RECT = { x: 16, y: 135, w: 140, h: 13 };
+export const TITLE_HS_RECT = { x: 162, y: 135, w: 78, h: 13 };
 export const TITLE_START_RECT = { x: 24, y: 152, w: 208, h: 16 };
 export const CORNER_BOOST_RECT = { x: 20, y: 174, w: 216, h: 16 };
+export const HS_ENTRY_BOXES = [
+  { x: 80, y: 104, w: 28, h: 32 },
+  { x: 114, y: 104, w: 28, h: 32 },
+  { x: 148, y: 104, w: 28, h: 32 },
+];
 
 const C = {
   bgNight: '#0c1430',
@@ -133,8 +139,14 @@ export class RetroRenderer {
       case PHASE.RESULT:
         this._renderResult(ctx, engine);
         break;
+      case PHASE.HIGHSCORE_ENTRY:
+        this._renderHighscoreEntry(ctx, engine);
+        break;
+      case PHASE.HIGHSCORE_LIST:
+        this._renderHighscoreList(ctx, engine);
+        break;
       default:
-        this._renderFightScene(ctx, engine);
+        this._renderFightScene(ctx, engine, uiState);
         break;
     }
 
@@ -217,7 +229,7 @@ export class RetroRenderer {
       { align: 'center' }
     );
 
-    // Modus-Umschalter (Einzelkampf vs. Turnier 1..N)
+    // Modus-Umschalter (Einzelkampf vs. Turnier 1..N) + ★ TOP 10 Bestenliste
     const mr = TITLE_MODE_RECT;
     const totalOpps = OPPONENT_ORDER.length;
     outlinedRect(
@@ -232,9 +244,20 @@ export class RetroRenderer {
     drawPixelText(
       ctx,
       engine.tournamentMode ? TEXTS.title.modeTournament(totalOpps) : TEXTS.title.modeSingle,
-      128,
+      mr.x + Math.floor(mr.w / 2),
       mr.y + 3,
       engine.tournamentMode ? C.gold : '#b8d4ff',
+      { align: 'center', shadow: null }
+    );
+
+    const hr = TITLE_HS_RECT;
+    outlinedRect(ctx, hr.x, hr.y, hr.w, hr.h, '#141c38', C.gold);
+    drawPixelText(
+      ctx,
+      TEXTS.title.top10Button,
+      hr.x + Math.floor(hr.w / 2),
+      hr.y + 3,
+      C.gold,
       { align: 'center', shadow: null }
     );
 
@@ -393,14 +416,147 @@ export class RetroRenderer {
     }
   }
 
+  // ---- HIGHSCORE-LISTE & ARCADE-INITIALEN-EINGABE (docs/art/WAVE8_SPEC.md) ----
+
+  _drawCandyRule(ctx, y) {
+    for (let x = 16; x < 240; x += 4) {
+      const col = ((x - 16) / 4) % 2 === 0 ? C.marxRed : C.white;
+      rect(ctx, x, y, Math.min(4, 240 - x), 2, col);
+    }
+  }
+
+  _drawHudMiniIcon(ctx, portraitKey, x, y, w = 12, h = 12) {
+    const pSheet = this.assets.sheets.portraits;
+    const pFrame = pSheet?.frames?.[portraitKey || 'miet_hai'];
+    if (pSheet && pFrame) {
+      rect(ctx, x, y, w, h, '#000000');
+      ctx.drawImage(
+        pSheet.image,
+        pFrame.x + 6, pFrame.y + 4, pFrame.w - 12, pFrame.h - 12,
+        x, y, w, h
+      );
+      return true;
+    }
+    return false;
+  }
+
+  _renderHighscoreList(ctx, engine) {
+    const hs = TEXTS.highscores;
+    const listState = engine.hsList || { entries: [], highlightId: null, attract: false };
+    const entries = listState.entries || [];
+    const pulseGold = Math.floor(engine.tickCount / 16) % 2 === 0 ? C.gold : C.goldDark;
+
+    // Shared Frame
+    rect(ctx, 0, 0, LOGICAL_W, LOGICAL_H, C.hudBg);
+    outlinedRect(ctx, 4, 4, 248, 232, C.hudBg, C.hudBorder);
+
+    // Titel + Zuckerstangen-Trennlinie
+    drawPixelText(ctx, hs.title, 128, 12, C.gold, { scale: 2, align: 'center', shadow: '#000000' });
+    this._drawCandyRule(ctx, 30);
+
+    // Spaltenköpfe (y=38, dim #667090)
+    const dim = '#667090';
+    drawPixelText(ctx, hs.colRank, 26, 38, dim, { align: 'right', shadow: null });
+    drawPixelText(ctx, hs.colName, 34, 38, dim, { shadow: null });
+    drawPixelText(ctx, hs.colPoints, 104, 38, dim, { align: 'right', shadow: null });
+    drawPixelText(ctx, hs.colOpp, 112, 38, dim, { shadow: null });
+    drawPixelText(ctx, hs.colDate, 240, 38, dim, { align: 'right', shadow: null });
+
+    const podiumCols = [C.gold, '#c8d0e0', '#d88848'];
+    for (let i = 0; i < 10; i++) {
+      const y = 50 + i * 16;
+      const item = entries[i] || null;
+      const isNew = Boolean(item && listState.highlightId && item.id === listState.highlightId);
+      const rankCol = i < 3 ? podiumCols[i] : C.white;
+
+      if (isNew) {
+        outlinedRect(ctx, 8, y - 4, 240, 15, C.marxRed, pulseGold);
+        drawPixelText(ctx, '►', 8, y, C.gold, { shadow: null });
+      }
+
+      if (!item) {
+        drawPixelText(ctx, `${i + 1}.`, 26, y, rankCol, { align: 'right', shadow: null });
+        drawPixelText(ctx, hs.emptyName, 34, y, dim, { shadow: null });
+        drawPixelText(ctx, hs.emptyScore, 104, y, dim, { align: 'right', shadow: null });
+        continue;
+      }
+
+      drawPixelText(ctx, `${i + 1}.`, 26, y, isNew ? C.white : rankCol, { align: 'right', shadow: null });
+      drawPixelText(ctx, item.initials, 34, y, isNew ? C.gold : rankCol, { shadow: null });
+      drawPixelText(ctx, String(item.score).padStart(6, '0'), 104, y, C.white, { align: 'right', shadow: null });
+      this._drawHudMiniIcon(ctx, item.portraitKey, 112, y - 3, 12, 12);
+      drawPixelText(ctx, item.tag, 128, y, isNew ? C.white : '#88a8f8', { shadow: null });
+      drawPixelText(ctx, item.date, 240, y, isNew ? C.white : dim, { align: 'right', shadow: null });
+    }
+
+    const footer = listState.attract ? hs.footerBack : hs.footerContinue;
+    drawPixelText(ctx, footer, 128, 214, '#88a8f8', { align: 'center', shadow: null });
+  }
+
+  _renderHighscoreEntry(ctx, engine) {
+    const hs = TEXTS.highscores;
+    const e = engine.hsEntry || { chars: ['A', 'A', 'A'], slot: 0, score: 0, rank: 1, tag: hs.modeSingle, portraitKey: 'miet_hai' };
+    const pulseGold = Math.floor(engine.tickCount / 16) % 2 === 0 ? C.gold : C.goldDark;
+
+    // Shared Frame
+    rect(ctx, 0, 0, LOGICAL_W, LOGICAL_H, C.hudBg);
+    outlinedRect(ctx, 4, 4, 248, 232, C.hudBg, C.hudBorder);
+
+    // Titel + Zuckerstangen-Linie
+    drawPixelText(ctx, hs.entryTitle, 128, 16, C.gold, { scale: 2, align: 'center', shadow: '#000000' });
+    this._drawCandyRule(ctx, 34);
+
+    // Platz + Punkte
+    drawPixelText(ctx, hs.place(e.rank), 128, 44, C.white, { align: 'center', shadow: null });
+    drawPixelText(ctx, String(e.score).padStart(6, '0'), 128, 56, C.white, { scale: 2, align: 'center', shadow: '#000000' });
+
+    // Modus-Zeile: 12x12 Gegner-Icon + Tag zentriert auf x=128
+    const tagW = measurePixelText(e.tag, 1);
+    const pairW = 12 + 4 + tagW;
+    const pairX = Math.round(128 - pairW / 2);
+    this._drawHudMiniIcon(ctx, e.portraitKey, pairX, 77, 12, 12);
+    drawPixelText(ctx, e.tag, pairX + 16, 80, '#88a8f8', { shadow: null });
+
+    // 3 Buchstaben-Boxen (28x32 bei x=80, 114, 148, y=104)
+    for (let i = 0; i < 3; i++) {
+      const box = HS_ENTRY_BOXES[i];
+      const ch = e.chars[i] || ' ';
+      const isActive = i === e.slot;
+      const isDone = i < e.slot;
+
+      if (isActive) {
+        // 2px Gold-Rahmen (outer 30x34 bei box-1 + inner line)
+        rect(ctx, box.x - 1, box.y - 1, box.w + 2, box.h + 2, pulseGold);
+        rect(ctx, box.x + 1, box.y + 1, box.w - 2, box.h - 2, C.hudBg);
+
+        // Goldene Dreiecke (7px breit): ▲ Apex y=97 (97..100), ▼ Apex y=143 (140..143), Mitte box.x+14
+        const cx = box.x + 14;
+        for (let row = 0; row < 4; row++) {
+          const half = row;
+          rect(ctx, cx - half, 97 + row, half * 2 + 1, 1, C.gold);
+          rect(ctx, cx - half, 143 - row, half * 2 + 1, 1, C.gold);
+        }
+      } else {
+        outlinedRect(ctx, box.x, box.y, box.w, box.h, C.hudBg, C.hudBorder);
+      }
+
+      const letterCol = isActive ? C.gold : (isDone ? C.white : '#667090');
+      drawPixelText(ctx, ch, box.x + 7, box.y + 6, letterCol, { scale: 3, shadow: null });
+    }
+
+    // Steuerungs-Hinweise (y=160 & y=172, hellblau #88a8f8)
+    drawPixelText(ctx, hs.entryHint1, 128, 160, '#88a8f8', { align: 'center', shadow: null });
+    drawPixelText(ctx, hs.entryHint2, 128, 172, '#88a8f8', { align: 'center', shadow: null });
+  }
+
   // ---- KAMPF-SZENE ----
 
-  _renderFightScene(ctx, engine) {
+  _renderFightScene(ctx, engine, uiState = {}) {
     // 1. Ring & Publikum
     this._drawRing(ctx, engine);
 
     // 2. HUD oben (y=0..38)
-    this._drawHUD(ctx, engine);
+    this._drawHUD(ctx, engine, uiState);
 
     // 3. Gegner (Miet-Hai)
     this._drawOpponent(ctx, engine);
@@ -533,7 +689,7 @@ export class RetroRenderer {
 
   // ---- MINIMALISTISCHES NES-HUD (nutzt design.art hud.png + hud.json wenn vorhanden) ----
 
-  _drawHUD(ctx, engine) {
+  _drawHUD(ctx, engine, uiState = {}) {
     const mins = Math.floor(engine.clockSeconds / 60);
     const secs = String(engine.clockSeconds % 60).padStart(2, '0');
 
@@ -559,16 +715,7 @@ export class RetroRenderer {
 
       // Gegner-Mini-Icon im HUD-Slot aktualisieren (für Gegner 2-5!)
       if (s.oppIcon && engine.opp.portraitKey !== 'miet_hai') {
-        const pSheet = this.assets.sheets.portraits;
-        const pFrame = pSheet?.frames?.[engine.opp.portraitKey];
-        if (pSheet && pFrame) {
-          rect(ctx, s.oppIcon.x, s.oppIcon.y, s.oppIcon.w, s.oppIcon.h, '#000000');
-          ctx.drawImage(
-            pSheet.image,
-            pFrame.x + 6, pFrame.y + 4, pFrame.w - 12, pFrame.h - 12,
-            s.oppIcon.x, s.oppIcon.y, s.oppIcon.w, s.oppIcon.h
-          );
-        }
+        this._drawHudMiniIcon(ctx, engine.opp.portraitKey, s.oppIcon.x, s.oppIcon.y, s.oppIcon.w, s.oppIcon.h);
       }
 
       // Gegner-HP-Balken
@@ -577,13 +724,19 @@ export class RetroRenderer {
       const oFill = Math.ceil((engine.opp.hp / engine.opp.maxHp) * bo.w);
       rect(ctx, bo.x, bo.y, oFill, bo.h, bo.color);
 
-      // Punkte (2px Luft über dem unteren HUD-Rahmen)
+      // Punkte-Zeile: Priorität ERSCHÖPFT > ★ X/START (oder ★ START im Touch-Modus) > PUNKTE:
       const pts = s.points;
       const ptsY = Math.max(25, pts.y - 2);
       if (engine.player.hearts === 0 && Math.floor(engine.tickCount / 14) % 2 === 0) {
         drawPixelText(ctx, TEXTS.hud.exhausted, pts.x + Math.floor(pts.w / 2), ptsY, '#ff78a8', { align: 'center', shadow: null });
       } else {
-        drawPixelText(ctx, `${TEXTS.hud.points}:`, pts.x, ptsY, '#98e0b0', { shadow: null });
+        if (engine.player.stars >= 1) {
+          const hintLabel = uiState.gamepadConnected ? TEXTS.hud.starHintGamepad : TEXTS.hud.starHintTouch;
+          const hintCol = Math.floor(engine.tickCount / 16) % 2 === 0 ? C.gold : C.goldDark;
+          drawPixelText(ctx, hintLabel, pts.x, ptsY, hintCol, { shadow: null });
+        } else {
+          drawPixelText(ctx, `${TEXTS.hud.points}:`, pts.x, ptsY, '#98e0b0', { shadow: null });
+        }
         drawPixelText(ctx, String(engine.score).padStart(6, '0'), pts.x + pts.w, ptsY, C.white, { align: 'right', shadow: null });
       }
 

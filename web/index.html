@@ -56,8 +56,11 @@
 
       <!-- Ergebnis-Schnellbuttons im NES-9-Slice-Stil am unteren Rand des Result-Screens -->
       <div id="result-actions" class="result-actions">
+        <button id="btn-hs-enter" class="overlay-btn primary" type="button">★ REKORD EINTRAGEN</button>
+        <button id="btn-hs-skip" class="overlay-btn" type="button">ÜBERSPRINGEN</button>
         <button id="btn-next-opp" class="overlay-btn primary" type="button">NÄCHSTER GEGNER</button>
         <button id="btn-rematch" class="overlay-btn primary" type="button">NOCHMAL BOXEN</button>
+        <button id="btn-result-hs" class="overlay-btn" type="button">BESTENLISTE</button>
         <button id="btn-result-title" class="overlay-btn" type="button">GEGNERWAHL</button>
       </div>
     </main>
@@ -94,7 +97,7 @@
           <h3>NES-CONTROLLER (TOUCH &amp; 8BITDO — IDENTISCH!)</h3>
           <p><strong>D-Pad ◄/►:</strong> Ausweichen (im Titel: Gegner wählen) • <strong>▼:</strong> Blocken • <strong>2×▼:</strong> Ducken.<br />
              <strong>B / A:</strong> Linker / Rechter Körperschlag • <strong>▲ + B/A:</strong> Kopfschlag (Multitouch!).<br />
-             <strong>START:</strong> ★ Super-Schlag (bei Stern) / Weiter • <strong>SELECT:</strong> Pause / Runden-Schub.<br />
+             <strong>X / START:</strong> ★ Super-Schlag (bei Stern) • <strong>START:</strong> Weiter • <strong>SELECT:</strong> Pause / Runden-Schub.<br />
              <em>Sobald ein echtes Bluetooth-Gamepad erkannt wird, blendet der Touch-Controller automatisch aus!</em></p>
         </div>
         <div class="help-block">
@@ -105,10 +108,21 @@
 
       <div class="modal-actions">
         <button id="btn-resume" class="overlay-btn primary" type="button">WEITERBOXEN</button>
+        <button id="btn-pause-hs" class="overlay-btn" type="button">BESTENLISTE</button>
         <button id="btn-fullscreen" class="overlay-btn" type="button">VOLLBILD: AUS</button>
         <button id="btn-swap-ab" class="overlay-btn" type="button">A/B TAUSCHEN: AUS</button>
         <button id="btn-restart" class="overlay-btn" type="button">NEU STARTEN</button>
         <button id="btn-title" class="overlay-btn" type="button">ZUM TITEL</button>
+      </div>
+
+      <!-- Versteckter, doppelt abgesicherter Party-Reset für die lokale Bestenliste -->
+      <div class="modal-reset-row">
+        <button id="btn-hs-reset-arm" class="reset-link-btn" type="button">BESTENLISTE ZURÜCKSETZEN</button>
+        <div id="hs-reset-confirm" class="reset-confirm-bar is-hidden">
+          <span>ALLE REKORDE LÖSCHEN?</span>
+          <button id="btn-hs-reset-yes" class="reset-danger-btn" type="button">JA, LÖSCHEN</button>
+          <button id="btn-hs-reset-no" class="reset-link-btn" type="button">ABBRECHEN</button>
+        </div>
       </div>
     </div>
   </div>

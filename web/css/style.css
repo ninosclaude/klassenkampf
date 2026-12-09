@@ -403,6 +403,57 @@ body {
   gap: 10px;
 }
 
+/* Versteckter 2-Stufen-Reset für lokale Bestenliste im Pause-Menü */
+.modal-reset-row {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 2px solid #243054;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.reset-link-btn,
+.reset-danger-btn {
+  appearance: none;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 6px 10px;
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.reset-link-btn {
+  background: transparent;
+  color: #7c90bc;
+  border: 2px solid #304068;
+}
+
+.reset-link-btn:active {
+  color: #ffffff;
+  border-color: #88a4dc;
+}
+
+.reset-danger-btn {
+  background: #8e1018;
+  color: #fff2c0;
+  border: 2px solid #f8d030;
+}
+
+.reset-confirm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ff8088;
+}
+
 /* Hochformat-Fallback (iPad vertikal: beide NES-Wings nebeneinander unter dem Ring) */
 @media (orientation: portrait) {
   .app-shell {

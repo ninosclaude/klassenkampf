@@ -11,11 +11,14 @@ import {
   LOGICAL_H,
   getTitleCardRects,
   TITLE_MODE_RECT,
+  TITLE_HS_RECT,
   CORNER_BOOST_RECT,
+  HS_ENTRY_BOXES,
 } from './renderer.js';
 import { InputManager } from './input.js';
 import { VirtualNesController } from './controller-ui.js';
 import { TEXTS } from './texts.js';
+import { clearHighscores } from './highscores.js';
 
 export function createFixedStepper(hz = TICK_HZ, maxTicksPerFrame = 5) {
   const stepMs = 1000 / hz;
@@ -49,7 +52,17 @@ async function boot() {
   const legendBa = document.getElementById('legend-ba');
   const pauseModal = document.getElementById('pause-modal');
   const resultBar = document.getElementById('result-actions');
+  const hsEnterBtn = document.getElementById('btn-hs-enter');
+  const hsSkipBtn = document.getElementById('btn-hs-skip');
   const nextOppBtn = document.getElementById('btn-next-opp');
+  const rematchBtn = document.getElementById('btn-rematch');
+  const resultHsBtn = document.getElementById('btn-result-hs');
+  const resultTitleBtn = document.getElementById('btn-result-title');
+  const pauseHsBtn = document.getElementById('btn-pause-hs');
+  const hsResetArmBtn = document.getElementById('btn-hs-reset-arm');
+  const hsResetConfirm = document.getElementById('hs-reset-confirm');
+  const hsResetYesBtn = document.getElementById('btn-hs-reset-yes');
+  const hsResetNoBtn = document.getElementById('btn-hs-reset-no');
   const dockFsBtn = document.getElementById('btn-dock-fs');
   const miniFsBtn = document.getElementById('btn-mini-fs');
   const modalFsBtn = document.getElementById('btn-fullscreen');
@@ -188,10 +201,49 @@ async function boot() {
       }
       const mr = TITLE_MODE_RECT;
       if (lx >= mr.x && lx <= mr.x + mr.w && ly >= mr.y - 2 && ly <= mr.y + mr.h + 2) {
+        engine.titleIdleTicks = 0;
         engine.toggleTournamentMode();
         return;
       }
+      const hr = TITLE_HS_RECT;
+      if (lx >= hr.x && lx <= hr.x + hr.w && ly >= hr.y - 2 && ly <= hr.y + hr.h + 2) {
+        engine.titleIdleTicks = 0;
+        engine.openHighscoreList({ returnPhase: PHASE.TITLE, attract: false });
+        return;
+      }
+      engine.titleIdleTicks = 0;
       engine.startNewMatch();
+      return;
+    }
+
+    if (engine.phase === PHASE.HIGHSCORE_ENTRY && engine.hsEntry) {
+      for (let i = 0; i < HS_ENTRY_BOXES.length; i++) {
+        const box = HS_ENTRY_BOXES[i];
+        if (lx >= box.x - 4 && lx <= box.x + box.w + 4) {
+          // Pfeil ▲ oberhalb der Box
+          if (ly >= 86 && ly <= 104) {
+            engine.selectHighscoreSlot(i);
+            engine.stepHighscoreChar(1);
+            return;
+          }
+          // Pfeil ▼ unterhalb der Box
+          if (ly >= 136 && ly <= 156) {
+            engine.selectHighscoreSlot(i);
+            engine.stepHighscoreChar(-1);
+            return;
+          }
+          // Box selbst antippen -> Slot auswählen
+          if (ly > 104 && ly < 136) {
+            engine.selectHighscoreSlot(i);
+            return;
+          }
+        }
+      }
+      return;
+    }
+
+    if (engine.phase === PHASE.HIGHSCORE_LIST) {
+      engine.closeHighscoreList();
       return;
     }
 
@@ -243,16 +295,55 @@ async function boot() {
     syncSwapAbBtn();
   }, { passive: false });
 
+  function resetConfirmResetUI() {
+    hsResetConfirm?.classList.add('is-hidden');
+    hsResetArmBtn?.classList.remove('is-hidden');
+  }
+
   document.getElementById('btn-resume').addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    resetConfirmResetUI();
     engine.setPaused(false);
     pauseModal.classList.remove('is-open');
+  }, { passive: false });
+
+  pauseHsBtn?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.unlock();
+    resetConfirmResetUI();
+    pauseModal.classList.remove('is-open');
+    engine.openHighscoreList({ attract: false });
+  }, { passive: false });
+
+  hsResetArmBtn?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.playMenuMove();
+    hsResetArmBtn.classList.add('is-hidden');
+    hsResetConfirm?.classList.remove('is-hidden');
+  }, { passive: false });
+
+  hsResetNoBtn?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.playMenuMove();
+    resetConfirmResetUI();
+  }, { passive: false });
+
+  hsResetYesBtn?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    clearHighscores();
+    if (engine.phase === PHASE.HIGHSCORE_LIST) {
+      engine.hsList.entries = [];
+      engine.hsList.highlightId = null;
+    }
+    audio.playMenuSelect();
+    resetConfirmResetUI();
   }, { passive: false });
 
   // Backdrop-Tap schließt Pause-Modal sauber (blockiert Eingaben dahinter)
   pauseModal.addEventListener('pointerdown', (e) => {
     if (e.target === pauseModal) {
       e.preventDefault();
+      resetConfirmResetUI();
       engine.setPaused(false);
       pauseModal.classList.remove('is-open');
     }
@@ -260,14 +351,28 @@ async function boot() {
 
   document.getElementById('btn-restart').addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    resetConfirmResetUI();
     pauseModal.classList.remove('is-open');
     engine.startNewMatch();
   }, { passive: false });
 
   document.getElementById('btn-title').addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    resetConfirmResetUI();
     pauseModal.classList.remove('is-open');
     engine.returnToTitle();
+  }, { passive: false });
+
+  hsEnterBtn?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.unlock();
+    engine.openHighscoreEntry();
+  }, { passive: false });
+
+  hsSkipBtn?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.unlock();
+    engine.skipHighscoreEntry();
   }, { passive: false });
 
   nextOppBtn.addEventListener('pointerdown', (e) => {
@@ -276,13 +381,19 @@ async function boot() {
     engine.startNextOpponent();
   }, { passive: false });
 
-  document.getElementById('btn-rematch').addEventListener('pointerdown', (e) => {
+  rematchBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     audio.unlock();
     engine.startNewMatch(engine.oppConfig.id, engine.tournamentMode && !engine.result?.isTournamentChampion);
   }, { passive: false });
 
-  document.getElementById('btn-result-title').addEventListener('pointerdown', (e) => {
+  resultHsBtn?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.unlock();
+    engine.openHighscoreList({ returnPhase: PHASE.RESULT, attract: false });
+  }, { passive: false });
+
+  resultTitleBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     engine.returnToTitle();
   }, { passive: false });
@@ -341,8 +452,14 @@ async function boot() {
       pauseModal.classList.toggle('is-open', engine.paused);
     }
     resultBar.classList.toggle('is-visible', engine.phase === PHASE.RESULT);
-    const showNext = Boolean(engine.phase === PHASE.RESULT && engine.result?.nextOppId && engine.result?.playerWon);
+    const pendingHs = Boolean(engine.phase === PHASE.RESULT && engine.result?.highscorePending);
+    const showNext = Boolean(!pendingHs && engine.phase === PHASE.RESULT && engine.result?.nextOppId && engine.result?.playerWon);
+    if (hsEnterBtn) hsEnterBtn.style.display = pendingHs ? '' : 'none';
+    if (hsSkipBtn) hsSkipBtn.style.display = pendingHs ? '' : 'none';
     nextOppBtn.style.display = showNext ? '' : 'none';
+    rematchBtn.style.display = pendingHs ? 'none' : '';
+    if (resultHsBtn) resultHsBtn.style.display = pendingHs ? 'none' : '';
+    resultTitleBtn.style.display = pendingHs ? 'none' : '';
 
     const needsAudioTap = !audio.isReady() && !audio.muted && engine.phase !== PHASE.TITLE;
     audioUnlockPill?.classList.toggle('is-visible', needsAudioTap);
@@ -394,6 +511,38 @@ async function boot() {
     engine.totalOppKDs = 3;
     engine.starsUsed = 2;
     engine._finishMatch(true, 'tko');
+  } else if (previewMode === 'hs-entry') {
+    // Reiner QA-Vorschau-Shortcut (schreibt nichts in localStorage!)
+    engine.openHighscoreEntry({
+      initials: 'ENA',
+      slot: 1,
+      score: 30120,
+      rank: 4,
+      mode: 'T',
+      tag: TEXTS.highscores.modeTourney(3, 5),
+      portraitKey: 'kryptobro',
+      won: false,
+    });
+  } else if (previewMode === 'hs-list') {
+    // Reiner QA-Vorschau-Shortcut (In-Memory-Demo, Liste startet regulär 100 % leer!)
+    engine.openHighscoreList({
+      highlightId: 'preview-new',
+      returnPhase: PHASE.TITLE,
+      attract: false,
+      entriesOverride: [
+        { id: 'p1', initials: 'KMX', score: 48230, mode: 'T', tag: 'TURNIER 5/5', portraitKey: 'koenig_leberkaes', won: true, date: '09.12' },
+        { id: 'p2', initials: 'ENG', score: 41100, mode: 'T', tag: 'TURNIER 4/5', portraitKey: 'tech_millionaer', won: false, date: '09.12' },
+        { id: 'p3', initials: 'ROS', score: 35780, mode: 'E', tag: 'EINZEL', portraitKey: 'baron_monopol', won: true, date: '09.12' },
+        { id: 'preview-new', initials: 'USH', score: 30120, mode: 'T', tag: 'TURNIER 3/5', portraitKey: 'kryptobro', won: false, date: '09.12' },
+        { id: 'p5', initials: 'LUX', score: 22400, mode: 'E', tag: 'EINZEL', portraitKey: 'miet_hai', won: true, date: '09.12' },
+      ],
+    });
+  } else if (previewMode === 'pause') {
+    engine.startNewMatch(previewOpp || 'koenig-leberkaes');
+    engine.phase = PHASE.FIGHT;
+    engine.player.stars = 1;
+    engine.setPaused(true);
+    pauseModal.classList.add('is-open');
   }
 
   const getUiState = () => ({

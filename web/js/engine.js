@@ -8,6 +8,14 @@
 
 import { TEXTS, pickFromBag } from './texts.js';
 import { OPPONENT_ORDER, getOpponentConfig, getNextOpponentId } from './opponents.js';
+import {
+  ARCADE_CHARSET,
+  loadHighscores,
+  getLastInitials,
+  qualifiesForHighscore,
+  previewRankForScore,
+  addHighscore,
+} from './highscores.js';
 
 export const TICK_HZ = 60;
 export const MAX_HP = 96;
@@ -34,6 +42,8 @@ export const PHASE = {
   FINISH_HOLD: 'FINISH_HOLD',
   BETWEEN_ROUNDS: 'BETWEEN_ROUNDS',
   RESULT: 'RESULT',
+  HIGHSCORE_ENTRY: 'HIGHSCORE_ENTRY',
+  HIGHSCORE_LIST: 'HIGHSCORE_LIST',
 };
 
 export const PLAYER_STATE = {
@@ -85,6 +95,17 @@ export class BoxingEngine {
     this.selectedOpponentIndex = 0;
     this.tournamentMode = false;
     this.tournamentScore = 0;
+
+    // Wave 8: Highscore-Zustände (Attract-Mode, Initialen-Eingabe, Bestenliste)
+    this.titleIdleTicks = 0;
+    this.hsEntry = null;
+    this.hsList = {
+      entries: [],
+      highlightId: null,
+      returnPhase: PHASE.TITLE,
+      attract: false,
+      wasPaused: false,
+    };
 
     this.particles = [];
     this.snowflakes = this._createSnow();
@@ -248,8 +269,121 @@ export class BoxingEngine {
     this.resetMatchState(OPPONENT_ORDER[this.selectedOpponentIndex]);
     this.phase = PHASE.TITLE;
     this.phaseTimer = 0;
+    this.titleIdleTicks = 0;
+    this.hsEntry = null;
     this.audio?.playMenuSelect();
     this.audio?.setMusic('title');
+  }
+
+  openHighscoreList({ highlightId = null, returnPhase = null, attract = false, entriesOverride = null } = {}) {
+    const prevPhase = returnPhase || (this.phase === PHASE.HIGHSCORE_LIST ? this.hsList.returnPhase : this.phase);
+    const wasPaused = this.paused;
+    if (this.paused) this.setPaused(false);
+    this.hsList = {
+      entries: entriesOverride ? entriesOverride.map((e) => ({ ...e })) : loadHighscores(),
+      highlightId,
+      returnPhase: prevPhase,
+      attract: Boolean(attract),
+      wasPaused,
+    };
+    this.phase = PHASE.HIGHSCORE_LIST;
+    this.phaseTimer = 0;
+    if (!attract) this.audio?.playMenuSelect();
+  }
+
+  closeHighscoreList() {
+    const { returnPhase, wasPaused } = this.hsList;
+    this.phase = returnPhase || PHASE.TITLE;
+    this.phaseTimer = 0;
+    if (this.phase === PHASE.TITLE) {
+      this.titleIdleTicks = 0;
+      this.audio?.setMusic('title');
+    } else if (wasPaused) {
+      this.setPaused(true);
+    }
+    this.audio?.playMenuMove();
+  }
+
+  openHighscoreEntry(custom = null) {
+    const res = this.result;
+    const score = custom?.score ?? res?.finalScore ?? this.score;
+    const mode = custom?.mode ?? (this.tournamentMode ? 'T' : 'E');
+    const tag = custom?.tag ?? res?.hsTag ?? TEXTS.highscores.modeSingle;
+    const portraitKey = custom?.portraitKey ?? res?.portraitKey ?? this.opp.portraitKey;
+    const won = custom?.won ?? Boolean(res?.playerWon);
+    const initStr = custom?.initials || getLastInitials();
+
+    this.hsEntry = {
+      chars: [initStr[0] || 'A', initStr[1] || 'A', initStr[2] || 'A'],
+      slot: custom?.slot ?? 0,
+      score,
+      rank: custom?.rank ?? previewRankForScore(score),
+      mode,
+      tag,
+      portraitKey,
+      won,
+      holdRepeatDir: 0,
+      holdRepeatTimer: 0,
+    };
+    this.phase = PHASE.HIGHSCORE_ENTRY;
+    this.phaseTimer = 0;
+    this.audio?.playMenuSelect();
+  }
+
+  skipHighscoreEntry() {
+    if (this.result) this.result.highscorePending = false;
+    this.hsEntry = null;
+    if (this.phase === PHASE.HIGHSCORE_ENTRY) {
+      this.phase = PHASE.RESULT;
+      this.phaseTimer = 30;
+    }
+    this.audio?.playMenuMove();
+  }
+
+  stepHighscoreChar(delta) {
+    if (!this.hsEntry) return;
+    const { chars, slot } = this.hsEntry;
+    const idx = ARCADE_CHARSET.indexOf(chars[slot]);
+    const base = idx === -1 ? 0 : idx;
+    const nextIdx = (base + delta + ARCADE_CHARSET.length) % ARCADE_CHARSET.length;
+    chars[slot] = ARCADE_CHARSET[nextIdx];
+    this.audio?.playMenuMove();
+  }
+
+  selectHighscoreSlot(slot) {
+    if (!this.hsEntry) return;
+    const clamped = Math.max(0, Math.min(2, slot));
+    if (clamped !== this.hsEntry.slot) {
+      this.hsEntry.slot = clamped;
+      this.audio?.playMenuMove();
+    }
+  }
+
+  confirmHighscoreSlot(forceSubmit = false) {
+    if (!this.hsEntry) return;
+    if (!forceSubmit && this.hsEntry.slot < 2) {
+      this.hsEntry.slot++;
+      this.audio?.playMenuSelect();
+      return;
+    }
+    const e = this.hsEntry;
+    const initials = e.chars.join('');
+    const saved = addHighscore({
+      initials,
+      score: e.score,
+      mode: e.mode,
+      tag: e.tag,
+      portraitKey: e.portraitKey,
+      won: e.won,
+    });
+    if (this.result) this.result.highscorePending = false;
+    this.hsEntry = null;
+    this.audio?.playStarGet();
+    this.openHighscoreList({
+      highlightId: saved?.entry?.id || null,
+      returnPhase: PHASE.RESULT,
+      attract: false,
+    });
   }
 
   setPaused(nextPaused) {
@@ -358,6 +492,12 @@ export class BoxingEngine {
       case PHASE.RESULT:
         this._tickResult(input);
         break;
+      case PHASE.HIGHSCORE_ENTRY:
+        this._tickHighscoreEntry(input);
+        break;
+      case PHASE.HIGHSCORE_LIST:
+        this._tickHighscoreList(input);
+        break;
     }
   }
 
@@ -447,25 +587,36 @@ export class BoxingEngine {
 
   _tickTitle(input) {
     this.phaseTimer++;
+    this.titleIdleTicks++;
     this.audio?.setMusic('title');
     if (this.phaseTimer <= 12) return;
 
     if (input.justPressed.dodgeLeft) {
+      this.titleIdleTicks = 0;
       this.tournamentMode = false;
       this.selectOpponentByIndex(this.selectedOpponentIndex - 1);
       return;
     }
     if (input.justPressed.dodgeRight) {
+      this.titleIdleTicks = 0;
       this.tournamentMode = false;
       this.selectOpponentByIndex(this.selectedOpponentIndex + 1);
       return;
     }
     if (input.justPressed.select || input.justPressed.duck) {
+      this.titleIdleTicks = 0;
       this.toggleTournamentMode();
       return;
     }
     if (input.anyConfirm) {
+      this.titleIdleTicks = 0;
       this.startNewMatch();
+      return;
+    }
+    // Arcade-Attract-Mode: nach 7,5 s Inaktivität automatisch Bestenliste einblenden
+    if (this.titleIdleTicks >= 450) {
+      this.titleIdleTicks = 0;
+      this.openHighscoreList({ returnPhase: PHASE.TITLE, attract: true });
     }
   }
 
@@ -1396,6 +1547,17 @@ export class BoxingEngine {
       this.opp.state = OPP_STATE.WIN;
       this.audio?.playDefeat();
     }
+    if (this.tournamentMode) {
+      this.tournamentScore = this.score;
+    }
+
+    const boutNum = OPPONENT_ORDER.indexOf(this.oppConfig.id) + 1;
+    const runEnded = !this.tournamentMode || isTournamentChampion || !playerWon;
+    const finalScore = this.score;
+    const qualifiesHighscore = runEnded && qualifiesForHighscore(finalScore);
+    const hsTag = this.tournamentMode
+      ? TEXTS.highscores.modeTourney(boutNum, OPPONENT_ORDER.length)
+      : TEXTS.highscores.modeSingle;
 
     const tourneyBanner = pickFromBag('result.tourneyWin', TEXTS.result.tournamentWinBanners)
       .replace('{N}', String(OPPONENT_ORDER.length));
@@ -1404,6 +1566,12 @@ export class BoxingEngine {
       method,
       nextOppId,
       isTournamentChampion,
+      qualifiesHighscore,
+      highscorePending: qualifiesHighscore,
+      finalScore,
+      boutNum,
+      hsTag,
+      portraitKey: this.oppConfig.portraitKey,
       banner: isTournamentChampion
         ? tourneyBanner
         : (playerWon
@@ -1418,15 +1586,108 @@ export class BoxingEngine {
   _tickResult(input) {
     this.phaseTimer++;
     if (this.phaseTimer > 45 && input.justPressed.select) {
-      this.returnToTitle();
+      if (this.result?.highscorePending) {
+        this.skipHighscoreEntry();
+      } else {
+        this.returnToTitle();
+      }
       return;
     }
     if (this.phaseTimer > 50 && input.anyConfirm) {
-      if (this.tournamentMode && this.result?.playerWon && this.result?.nextOppId) {
+      if (this.result?.highscorePending) {
+        this.openHighscoreEntry();
+      } else if (this.tournamentMode && this.result?.playerWon && this.result?.nextOppId) {
         this.startNextOpponent();
       } else {
         this.startNewMatch(this.oppConfig.id, this.tournamentMode && !this.result?.isTournamentChampion);
       }
+    }
+  }
+
+  _tickHighscoreEntry(input) {
+    this.phaseTimer++;
+    if (!this.hsEntry) {
+      this.phase = PHASE.RESULT;
+      return;
+    }
+    if (this.phaseTimer < 10) return;
+
+    // Direktes Tippen per Desktop-Tastatur (A-Z, ÄÖÜ, 0-9, Leerzeichen)
+    if (Array.isArray(input.typedChars) && input.typedChars.length > 0) {
+      for (const ch of input.typedChars) {
+        if (ARCADE_CHARSET.includes(ch)) {
+          this.hsEntry.chars[this.hsEntry.slot] = ch;
+          if (this.hsEntry.slot < 2) this.hsEntry.slot++;
+          this.audio?.playMenuMove();
+        }
+      }
+      return;
+    }
+
+    // ▲ / ▼ Buchstaben wechseln (inkl. sanftem Halte-Repeat nach 20 Ticks)
+    const upPressed = input.justPressed.menuUp;
+    const downPressed = input.justPressed.menuDown;
+    const holdDir = input.held.menuUp ? 1 : (input.held.menuDown ? -1 : 0);
+
+    if (upPressed) {
+      this.stepHighscoreChar(1);
+      this.hsEntry.holdRepeatDir = 1;
+      this.hsEntry.holdRepeatTimer = 20;
+      return;
+    }
+    if (downPressed) {
+      this.stepHighscoreChar(-1);
+      this.hsEntry.holdRepeatDir = -1;
+      this.hsEntry.holdRepeatTimer = 20;
+      return;
+    }
+    if (holdDir !== 0 && holdDir === this.hsEntry.holdRepeatDir) {
+      this.hsEntry.holdRepeatTimer--;
+      if (this.hsEntry.holdRepeatTimer <= 0) {
+        this.stepHighscoreChar(holdDir);
+        this.hsEntry.holdRepeatTimer = 6;
+      }
+    } else {
+      this.hsEntry.holdRepeatDir = holdDir;
+      this.hsEntry.holdRepeatTimer = 20;
+    }
+
+    if (input.justPressed.menuLeft) {
+      this.selectHighscoreSlot(this.hsEntry.slot - 1);
+      return;
+    }
+    if (input.justPressed.menuRight) {
+      this.selectHighscoreSlot(this.hsEntry.slot + 1);
+      return;
+    }
+    if (input.justPressed.menuBack) {
+      if (this.hsEntry.slot > 0) {
+        this.selectHighscoreSlot(this.hsEntry.slot - 1);
+      }
+      return;
+    }
+    if (input.justPressed.menuConfirm || input.justPressed.superPunch) {
+      // START bestätigt direkt oder schaltet weiter; am letzten Slot immer speichern
+      const forceSubmit = Boolean(input.justPressed.superPunch && !input.justPressed.bodyRight && !input.justPressed.headRight);
+      this.confirmHighscoreSlot(forceSubmit);
+    }
+  }
+
+  _tickHighscoreList(input) {
+    this.phaseTimer++;
+    if (this.hsList.attract && this.phaseTimer >= 390) {
+      this.closeHighscoreList();
+      return;
+    }
+    if (this.phaseTimer < 16) return;
+    if (
+      input.justPressed.menuConfirm ||
+      input.justPressed.menuBack ||
+      input.justPressed.select ||
+      input.justPressed.confirm ||
+      input.anyConfirm
+    ) {
+      this.closeHighscoreList();
     }
   }
 

@@ -16,6 +16,13 @@ const ACTIONS = [
   'pause',
   'select',
   'confirm',
+  // Arcade-Menü & Initialen-Eingabe (identisch für Gamepad, Touch-NES & Tastatur)
+  'menuUp',
+  'menuDown',
+  'menuLeft',
+  'menuRight',
+  'menuConfirm',
+  'menuBack',
 ];
 
 const DOUBLE_TAP_WINDOW_TICKS = 18; // 300ms bei 60 Hz für Doppelt-Runter = Ducken
@@ -28,6 +35,7 @@ export class InputManager {
     this._touchPointers = new Map(); // pointerId -> action (Legacy/Test Halte-Zustand)
     this._touchJustPressed = new Set(); // Flanken-Queue für kurze Touch-Taps (< 1 Tick)
     this._keyJustPressed = new Set();   // Flanken-Queue für kurze Tasten-Taps (< 1 Tick)
+    this._typedCharQueue = [];          // Direkte Tastatur-Zeichen für Arcade-Initialen
     this._prevHeld = this._emptyMap();
 
     // Virtueller NES-Controller (exaktes 8BitDo-Mapping, Multitouch & Daumen-Gleiten)
@@ -58,6 +66,7 @@ export class InputManager {
     // Ausgabe pro 60-Hz-Tick
     this.held = this._emptyMap();
     this.justPressed = this._emptyMap();
+    this.typedChars = [];
     this.anyConfirm = false;
     this.anyActionTap = false;
     this.anyGamepadPress = false;
@@ -75,15 +84,18 @@ export class InputManager {
   _keyCodeToActions(code) {
     const up = this._keysDown.has('ArrowUp') || this._keysDown.has('KeyW');
     const out = [];
-    if (code === 'ArrowLeft' || code === 'KeyA') out.push('dodgeLeft');
-    if (code === 'ArrowRight' || code === 'KeyD') out.push('dodgeRight');
-    if (code === 'ArrowDown' || code === 'KeyS') out.push('duck');
+    if (code === 'ArrowUp' || code === 'KeyW') out.push('menuUp');
+    if (code === 'ArrowDown' || code === 'KeyS') { out.push('duck'); out.push('menuDown'); }
+    if (code === 'ArrowLeft' || code === 'KeyA') { out.push('dodgeLeft'); out.push('menuLeft'); }
+    if (code === 'ArrowRight' || code === 'KeyD') { out.push('dodgeRight'); out.push('menuRight'); }
     if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') out.push('guard');
     if (code === 'KeyU' || code === 'KeyQ') out.push('headLeft');
     if (code === 'KeyI' || code === 'KeyE') out.push('headRight');
     if (code === 'KeyJ' || code === 'KeyZ') out.push(up ? 'headLeft' : 'bodyLeft');
     if (code === 'KeyK' || code === 'KeyX') out.push(up ? 'headRight' : 'bodyRight');
     if (code === 'Enter' || code === 'KeyC') { out.push('superPunch'); out.push('confirm'); }
+    if (code === 'Enter') out.push('menuConfirm');
+    if (code === 'Backspace' || code === 'Escape') out.push('menuBack');
     if (code === 'Space') out.push('confirm');
     if (code === 'Tab' || code === 'KeyR') out.push('select');
     if (code === 'KeyP' || code === 'Escape') out.push('pause');
@@ -102,6 +114,10 @@ export class InputManager {
         for (const act of this._keyCodeToActions(e.code)) {
           this._keyJustPressed.add(act);
         }
+        // Direktes Tippen von Einzelzeichen (A-Z, ÄÖÜ, 0-9, Leerzeichen) für Arcade-Initialen
+        if (typeof e.key === 'string' && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          this._typedCharQueue.push(e.key.toUpperCase());
+        }
       }
     }, { passive: false });
 
@@ -114,6 +130,7 @@ export class InputManager {
       this._touchPointers.clear();
       this._touchJustPressed.clear();
       this._keyJustPressed.clear();
+      this._typedCharQueue.length = 0;
       this.clearVirtualPad();
     });
   }
@@ -164,11 +181,16 @@ export class InputManager {
     if (next && !prev) {
       this.onUserGesture?.();
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      if (btn === 'left') {
+      if (btn === 'up') {
+        this._touchJustPressed.add('menuUp');
+      } else if (btn === 'left') {
         this._touchJustPressed.add('dodgeLeft');
+        this._touchJustPressed.add('menuLeft');
       } else if (btn === 'right') {
         this._touchJustPressed.add('dodgeRight');
+        this._touchJustPressed.add('menuRight');
       } else if (btn === 'down') {
+        this._touchJustPressed.add('menuDown');
         const sinceRelease = now - this._vpadDownReleaseTs;
         const prevTapDur = this._vpadDownReleaseTs - this._vpadDownPressTs;
         if (sinceRelease >= 0 && sinceRelease <= 320 && prevTapDur >= 0 && prevTapDur <= 350) {
@@ -187,6 +209,7 @@ export class InputManager {
           : (isLeft ? 'bodyLeft' : 'bodyRight');
         this._touchJustPressed.add(act);
         this._touchJustPressed.add('confirm');
+        this._touchJustPressed.add('menuBack');
       } else if (btn === 'a') {
         const isLeft = this.swapAB;
         const act = this._vpadHeld.up
@@ -194,9 +217,11 @@ export class InputManager {
           : (isLeft ? 'bodyLeft' : 'bodyRight');
         this._touchJustPressed.add(act);
         this._touchJustPressed.add('confirm');
+        this._touchJustPressed.add('menuConfirm');
       } else if (btn === 'start') {
         this._touchJustPressed.add('superPunch');
         this._touchJustPressed.add('confirm');
+        this._touchJustPressed.add('menuConfirm');
       } else if (btn === 'select') {
         this._touchJustPressed.add('select');
         this._touchJustPressed.add('pause');
@@ -344,8 +369,10 @@ export class InputManager {
     const up = btn(12) || ax1 < -DEAD;
     const down = btn(13) || ax1 > DEAD;
 
-    if (left) state.dodgeLeft = true;
-    if (right) state.dodgeRight = true;
+    if (left) { state.dodgeLeft = true; state.menuLeft = true; }
+    if (right) { state.dodgeRight = true; state.menuRight = true; }
+    if (up) state.menuUp = true;
+    if (down) state.menuDown = true;
 
     // Runter = Blocken, Doppelt-Runter (<= 18 Ticks) = Ducken
     if (this._gpDuckLatch > 0) this._gpDuckLatch--;
@@ -389,6 +416,12 @@ export class InputManager {
     if (btn(9) || btn(0) || btn(1)) {
       state.confirm = true;
     }
+    if (btn(1) || btn(9)) {
+      state.menuConfirm = true;
+    }
+    if (btn(0)) {
+      state.menuBack = true;
+    }
     if (btn(8)) {
       state.select = true;
       state.pause = true;
@@ -402,9 +435,12 @@ export class InputManager {
     const state = this._emptyMap();
 
     const up = k.has('ArrowUp') || k.has('KeyW');
-    if (k.has('ArrowLeft') || k.has('KeyA')) state.dodgeLeft = true;
-    if (k.has('ArrowRight') || k.has('KeyD')) state.dodgeRight = true;
-    if (k.has('ArrowDown') || k.has('KeyS')) state.duck = true;
+    if (up) state.menuUp = true;
+    if (k.has('ArrowLeft') || k.has('KeyA')) { state.dodgeLeft = true; state.menuLeft = true; }
+    if (k.has('ArrowRight') || k.has('KeyD')) { state.dodgeRight = true; state.menuRight = true; }
+    if (k.has('ArrowDown') || k.has('KeyS')) { state.duck = true; state.menuDown = true; }
+    if (k.has('Enter')) state.menuConfirm = true;
+    if (k.has('Backspace') || k.has('Escape')) state.menuBack = true;
     if (k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight')) state.guard = true;
 
     if (k.has('KeyU') || k.has('KeyQ')) state.headLeft = true;
@@ -444,8 +480,10 @@ export class InputManager {
 
     // Virtueller NES-Controller (identisches 8BitDo-Mapping)
     const v = this._vpadHeld;
-    if (v.left) state.dodgeLeft = true;
-    if (v.right) state.dodgeRight = true;
+    if (v.up) state.menuUp = true;
+    if (v.down) state.menuDown = true;
+    if (v.left) { state.dodgeLeft = true; state.menuLeft = true; }
+    if (v.right) { state.dodgeRight = true; state.menuRight = true; }
     if (this._vpadDuckLatch > 0) {
       this._vpadDuckLatch--;
       state.duck = true;
@@ -456,15 +494,18 @@ export class InputManager {
       const isLeft = !this.swapAB;
       state[v.up ? (isLeft ? 'headLeft' : 'headRight') : (isLeft ? 'bodyLeft' : 'bodyRight')] = true;
       state.confirm = true;
+      state.menuBack = true;
     }
     if (v.a) {
       const isLeft = this.swapAB;
       state[v.up ? (isLeft ? 'headLeft' : 'headRight') : (isLeft ? 'bodyLeft' : 'bodyRight')] = true;
       state.confirm = true;
+      state.menuConfirm = true;
     }
     if (v.start) {
       state.superPunch = true;
       state.confirm = true;
+      state.menuConfirm = true;
     }
     if (v.select) {
       state.select = true;
@@ -489,6 +530,7 @@ export class InputManager {
 
     this._touchJustPressed.clear();
     this._keyJustPressed.clear();
+    this.typedChars = this._typedCharQueue.splice(0);
 
     // Aufsteh-Taps nach Knockdown: Canvas-Tap (confirm), jeder Touch-/Tasten-Tap & jeder Gamepad-Knopf!
     this.anyActionTap =

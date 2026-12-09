@@ -46,8 +46,9 @@ export const TEXTS = {
     gamepadReady: 'GAMEPAD ERKANNT!',
     subtitle: '8-BIT SOLIDARITÄTS-BOXEN',
     chooseHint: '◄/► GEGNER WÄHLEN',
-    modeSingle: 'MODUS: EINZELKAMPF',
-    modeTournament: (n) => `★ MODUS: TURNIER (1-${n})`,
+    modeSingle: 'MODUS: EINZEL',
+    modeTournament: (n) => `★ TURNIER (1-${n})`,
+    top10Button: '★ TOP 10',
   },
 
   fighter: {
@@ -410,13 +411,37 @@ export const TEXTS = {
     },
   },
 
-  hud: {
+    hud: {
     points: 'PUNKTE',
+    starHintGamepad: '★ X/START',
+    starHintTouch: '★ START',
     roundShort: 'RD',
     exhausted: 'ERSCHÖPFT!',
     gamepadBadgeOk: 'PAD OK',
     audioOn: 'TON AN',
     audioOff: 'TON AUS',
+  },
+
+  highscores: {
+    title: 'BESTENLISTE',
+    entryTitle: 'NEUER REKORD!',
+    colRank: 'PL',
+    colName: 'NAME',
+    colPoints: 'PUNKTE',
+    colOpp: 'GEGNER',
+    colDate: 'DATUM',
+    place: (rank) => `PLATZ ${rank}`,
+    modeSingle: 'EINZEL',
+    modeTourney: (done, total) => `TURNIER ${done}/${total}`,
+    emptyName: '---',
+    emptyScore: '000000',
+    entryHint1: '▲▼ BUCHSTABE  ◄► STELLE',
+    entryHint2: 'A/START: OK   B: ZURÜCK',
+    footerContinue: 'START: WEITER',
+    footerBack: 'START / TIPPEN: ZURÜCK',
+    enterRecordBtn: '★ REKORD EINTRAGEN',
+    skipRecordBtn: 'ÜBERSPRINGEN',
+    openListBtn: 'BESTENLISTE',
   },
 
   calls: {
